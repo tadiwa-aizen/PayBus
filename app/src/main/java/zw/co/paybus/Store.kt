@@ -59,14 +59,6 @@ class Store(context: Context, name: String = "paybus.db") : SQLiteOpenHelper(con
         db.execSQL("INSERT INTO events(id,type,time,actor,payload,previous,hash) VALUES(?,?,?,?,?,?,?)",arrayOf(id,type,time,actor,raw,previous,hash))
         db.execSQL("INSERT INTO outbox(id) VALUES(?)",arrayOf(id)); return id
     }
-    fun authenticate(pin: String): String? {
-        val db=writableDatabase
-        val until=meta(db,"lockedUntil")?.toLongOrNull() ?: 0
-        require(System.currentTimeMillis()>=until) { "Too many attempts. Try again in one minute." }
-        val role=when { sha256(pin)==sha256("1234")->"Owner"; sha256(pin)==sha256("1111")->"Cashier"; else->null }
-        if(role==null) { val n=(meta(db,"attempts")?.toIntOrNull()?:0)+1; setMeta(db,"attempts",n.toString()); if(n>=5) {setMeta(db,"lockedUntil",(System.currentTimeMillis()+60000).toString());setMeta(db,"attempts","0")} } else setMeta(db,"attempts","0")
-        return role
-    }
     fun state(): ShopState {
         val db=readableDatabase
         val products=mutableListOf<Product>(); db.rawQuery("SELECT * FROM products ORDER BY name",null).use { while(it.moveToNext()) products+=Product(it.getString(0),it.getString(1),it.getString(2),it.getLong(3),it.getLong(4),it.getInt(5)) }

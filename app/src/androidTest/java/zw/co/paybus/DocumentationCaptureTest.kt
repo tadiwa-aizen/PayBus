@@ -26,16 +26,38 @@ class DocumentationCaptureTest {
     private fun field(t:String,v:String){runCatching{ui.onNodeWithText(t).performScrollTo()};ui.onNodeWithText(t).performTextReplacement(v)}
     private fun scroll(t:String){ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(t))}
     private fun hideKeyboard(){scenario.onActivity{(it.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(it.window.decorView.windowToken,0)};Thread.sleep(400);ui.waitForIdle()}
-    private fun shot(name:String){ui.waitForIdle();Thread.sleep(450);val dir=File(context.getExternalFilesDir(null),"guide").apply{mkdirs()};ins.uiAutomation.takeScreenshot()?.let{b->File(dir,"$name.png").outputStream().use{b.compress(Bitmap.CompressFormat.PNG,100,it)};b.recycle()}}
+    private fun shot(name:String){
+        ui.waitForIdle();Thread.sleep(450)
+        val dir=File(context.getExternalFilesDir(null),"guide").apply{mkdirs()}
+        ins.uiAutomation.takeScreenshot()?.let{b->
+            File(dir,"$name.png").outputStream().use{b.compress(Bitmap.CompressFormat.PNG,100,it)}
+            val resolver=context.contentResolver
+            val relative="${android.os.Environment.DIRECTORY_PICTURES}/PaybusWalkthrough/"
+            val selection="${android.provider.MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${android.provider.MediaStore.MediaColumns.DISPLAY_NAME}=?"
+            resolver.query(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,arrayOf(android.provider.MediaStore.Images.Media._ID),selection,arrayOf(relative,"$name.png"),null)?.use{cursor->
+                if(cursor.moveToFirst())resolver.delete(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,cursor.getLong(0)),null,null)
+            }
+            val values=android.content.ContentValues().apply{
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,"$name.png")
+                put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"image/png")
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,relative)
+            }
+            val uri=resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values) ?: error("Could not save walkthrough screenshot $name")
+            resolver.openOutputStream(uri,"w")!!.use{check(b.compress(Bitmap.CompressFormat.PNG,100,it))}
+            b.recycle()
+        }
+    }
     private fun clearNotice(t:String){ui.waitUntil(10000){ui.onAllNodesWithText(t).fetchSemanticsNodes().isEmpty()}}
     private fun product(search:String,name:String){ui.onNode(hasSetTextAction()).performTextReplacement(search);ui.onNodeWithContentDescription("Add $name").performScrollTo().performClick();hideKeyboard()}
     private fun doneSale(){tap("Complete sale");waitText("Sale recorded");tap("Done")}
     private fun chooseProduct(search:String,name:String){tap("Sell");product(search,name);tap("Take payment");waitText("Amount · USD")}
     @Test fun captureAllFeatures(){
-        waitText("Staff PIN");shot("01-login");field("Staff PIN","1234");tap("Unlock");waitText("Open shift");hideKeyboard();shot("02-closed-till");tap("Open shift");ui.waitUntil(10000){ui.onAllNodesWithText("Open shift").fetchSemanticsNodes().isEmpty()};shot("03-open-till")
+        waitText("Open shift");shot("00-owner-start");shot("01-closed-till");tap("Open shift");ui.waitUntil(10000){ui.onAllNodesWithText("Open shift").fetchSemanticsNodes().isEmpty()};shot("02-open-till")
+        tap("More");shot("03-demo-role");scroll("Sync settings");shot("35-local-save")
         tap("Stock");shot("04-stock");tap("Add product");field("Product name","Training biscuits");field("Category","Snacks");field("Shelf price · USD","1.50");field("Unit cost · USD","1.10");hideKeyboard();shot("05-add-product");tap("Save product");waitText("Product added");clearNotice("Product added")
         field("Search stock","Training");hideKeyboard();tap("Training biscuits");field("Quantity · whole units","10");hideKeyboard();shot("06-receive-stock");tap("Receive stock");waitText("Stock updated");clearNotice("Stock updated")
         tap("Training biscuits");ui.onNode(isToggleable()).performClick();field("Quantity · whole units","6");field("Reason","Broken packs during training");hideKeyboard();shot("07-waste");ui.onAllNodesWithText("Record waste").filter(hasClickAction()).onLast().performClick();waitText("Stock updated");clearNotice("Stock updated");shot("08-low-stock")
+        tap("Sell");product("Training","Training biscuits");repeat(3){ui.onNodeWithContentDescription("Add Training biscuits").performScrollTo().performClick()};hideKeyboard();shot("36-stock-limit");tap("Clear")
         tap("Sell");product("Cooking","Cooking oil 2L");ui.onNodeWithText("Cooking").performTextReplacement("Proton");ui.onNodeWithContentDescription("Add Proton white loaf").performScrollTo().performClick();hideKeyboard();shot("09-basket");tap("Take payment");waitText("Amount · USD");field("Amount · USD","5");hideKeyboard();shot("10-cash-payment");ui.onNodeWithText("Add payment").performScrollTo().performClick();ui.onNodeWithText("Save change as shop credit").performScrollTo();ui.onNode(isToggleable()).performClick();field("Customer phone","0772555014");hideKeyboard();shot("11-save-change");tap("Complete sale");waitText("Sale recorded");shot("12-receipt");tap("Done")
         tap("More");scroll("Customer change credit");shot("13-credit-balance")
         chooseProduct("Still","Still water 500ml");tap("Shop credit");field("Amount · USD","0.50");field("Customer phone","0772555014");hideKeyboard();shot("14-redeem-credit");ui.onNodeWithText("Add payment").performScrollTo().performClick();doneSale()
@@ -49,8 +71,8 @@ class DocumentationCaptureTest {
         val save=ins.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByText("SAVE")?.firstOrNull{it.isClickable}
             ?:ins.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByText("Save")?.firstOrNull{it.isClickable}
         if(save!=null){save.performAction(AccessibilityNodeInfo.ACTION_CLICK);Thread.sleep(1000)}else{ins.uiAutomation.injectInputEvent(KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_BACK),true);ins.uiAutomation.injectInputEvent(KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_BACK),true)}
-        waitText("Books");tap("More");scroll("Sync settings");tap("Sync settings");field("Server URL","http://10.0.2.2:8787");field("Server token","paybus-local-test");hideKeyboard();shot("29-sync-settings");tap("Save & sync");ui.waitUntil(15000){ui.onAllNodesWithText("records acknowledged by server",substring=true).fetchSemanticsNodes().isNotEmpty()};shot("30-sync-acknowledged");tap("Done");scroll("Verify ledger integrity");tap("Verify ledger integrity");waitText("Fingerprints and trial balance verified");shot("31-verified");clearNotice("Fingerprints and trial balance verified")
-        scroll("Lock / switch staff");tap("Lock / switch staff");waitText("Staff PIN");field("Staff PIN","1111");tap("Unlock");waitText("Open shift");hideKeyboard();tap("Books");shot("32-cashier-restricted");tap("More");shot("33-cashier-shift")
+        waitText("Books");tap("More");scroll("Sync settings");tap("Sync settings");field("Server URL","http://10.0.2.2:8787");field("Server token","incorrect-demo-token");hideKeyboard();shot("29-sync-settings");tap("Save & sync");waitText("Sync failed (401); records remain on this device");shot("34-sync-failure");field("Server token","paybus-local-test");hideKeyboard();tap("Save & sync");ui.waitUntil(15000){ui.onAllNodesWithText("records acknowledged by server",substring=true).fetchSemanticsNodes().isNotEmpty()};shot("30-sync-acknowledged");tap("Done");scroll("Verify ledger integrity");tap("Verify ledger integrity");waitText("Fingerprints and trial balance verified");shot("31-verified");clearNotice("Fingerprints and trial balance verified")
+        scroll("Demo role");tap("Cashier");tap("Books");shot("32-cashier-restricted");tap("More");shot("33-cashier-shift")
     }
 }
 

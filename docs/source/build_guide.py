@@ -7,6 +7,7 @@ from docx.oxml.ns import qn
 from guide_content import PAGES
 
 ROOT=Path(__file__).resolve().parents[1]
+SCREEN_ROOT=ROOT/'walkthrough_screenshots'
 doc=Document()
 sec=doc.sections[0]
 sec.page_width=Inches(11.69);sec.page_height=Inches(8.27)
@@ -93,8 +94,9 @@ doc.add_page_break()
 doc.add_paragraph('Contents','Title')
 toc=OxmlElement('w:fldSimple');toc.set(qn('w:instr'),'TOC \\o "1-1" \\h \\z \\u');doc.add_paragraph()._p.append(toc)
 for page in PAGES:
-    doc.add_page_break();doc.add_heading(page['title'],1)
-    if page['image']:picture(ROOT/'screenshots'/page['image'])
+    chapter_heading=doc.add_heading(page['title'],1)
+    chapter_heading.paragraph_format.page_break_before=True
+    if page['image']:picture(SCREEN_ROOT/page['image'])
     blocks(page['blocks'])
 doc.core_properties.title='Paybus user guide'
 doc.core_properties.subject='Operating the Paybus Android demonstration app version 0.1.0'
@@ -112,11 +114,16 @@ for n,page in enumerate(PAGES,1):
             tag='ol' if k=='steps' else 'ul';parts.append('<'+tag+'>'+''.join('<li>'+esc(s)+'</li>' for s in v)+'</'+tag+'>')
         else:
             headers,rows=v;parts.append('<table><thead><tr>'+''.join('<th>'+esc(s)+'</th>' for s in headers)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+esc(s)+'</td>' for s in row)+'</tr>' for row in rows)+'</tbody></table>')
-    img=page['image'];pic=f'<a class="screen" href="screenshots/{img}" target="_blank"><img loading="lazy" src="screenshots/{img}" alt="Actual Paybus screen for {html.escape(page["title"])}"><span>Open full-resolution screenshot</span></a>' if img else ''
+    img=page['image'];pic=f'<a class="screen" href="walkthrough_screenshots/{img}" target="_blank"><img loading="lazy" src="walkthrough_screenshots/{img}" alt="Actual Paybus screen for {html.escape(page["title"])}"><span>Open full-resolution screenshot</span></a>' if img else ''
     sections.append(f'<section id="chapter-{n}"><h2>{n}. {page["title"]}</h2><div class="layout"><div>'+''.join(parts)+f'</div>{pic}</div></section>')
 nav=''.join(f'<a href="#chapter-{n}">{n}. {p["title"]}</a>' for n,p in enumerate(PAGES,1))
 css='''*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.6 system-ui,sans-serif;color:#172c25;background:#f6f7f3}nav{position:fixed;width:280px;height:100vh;overflow:auto;padding:24px;background:#e6ede7}nav a{display:block;font-size:13px;padding:5px;color:#183f31}main{margin-left:280px;max-width:1300px;padding:36px}header,section{background:white;padding:32px;margin-bottom:28px;border-radius:12px}h1{font-size:44px;line-height:1.1}h2{font-size:28px;line-height:1.2}h3{font-size:19px;margin-bottom:6px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:32px}.layout:not(:has(.screen)){display:block}.screen{align-self:start;position:sticky;top:20px}.screen img{width:100%;box-shadow:0 3px 16px #0002}.screen span{font-size:12px;color:#385649}li{margin-bottom:10px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #d8dedb;text-align:left;padding:10px}th{background:#edf2ed}pre{overflow:auto;background:#f1f3f0;padding:16px;font-size:13px}@media(max-width:900px){nav{position:static;width:auto;height:230px}main{margin:0;padding:14px}.layout{grid-template-columns:1fr}.screen{position:static;max-width:320px}header,section{padding:22px}}@media print{nav{display:none}main{margin:0}section{break-before:page}.screen{position:static}}'''
-(ROOT/'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paybus user guide</title><style>'+css+'</style><nav><strong>Paybus user guide</strong>'+nav+'</nav><main><header><h1>Paybus user guide</h1><p>Version 0.1.0 · November 2026</p><p>Complete operating instructions for owners, cashiers and the local receiver administrator, illustrated with actual Android app screenshots.</p><p>This is a training prototype. Card payments are simulated; EcoCash is manually recorded. Start with the scope and roles below.</p><a href="Paybus_User_Guide.pdf">Printable PDF</a> · <a href="Paybus_User_Guide.docx">Editable Word guide</a></header>'+''.join(sections)+'</main></html>',encoding='utf-8')
+(ROOT/'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paybus user guide</title><style>'+css+'</style><nav><strong>Paybus user guide</strong>'+nav+'</nav><main><header><h1>Paybus user guide</h1><p>Version 0.1.0 · November 2026</p><p>Complete operating instructions for owners, cashiers and the local receiver administrator, illustrated with actual Android app screenshots.</p><p>This is a training prototype. Card payments are simulated; EcoCash is manually recorded. Start with the scope and roles below.</p><a href="Paybus_User_Guide.pdf">Printable PDF</a> · <a href="Paybus_User_Guide.docx">Editable Word guide</a> · <a href="screenshots.html">Full walkthrough screenshot gallery</a></header>'+''.join(sections)+'</main></html>',encoding='utf-8')
+screens=sorted(p for p in SCREEN_ROOT.glob('*.png') if p.name not in {'01-closed-till.png','99-final.png'})
+cards=''.join(f'<figure><a href="walkthrough_screenshots/{p.name}" target="_blank"><img loading="lazy" src="walkthrough_screenshots/{p.name}" alt="Actual Paybus screen: {html.escape(p.stem.replace("-"," "))}"></a><figcaption>{html.escape(p.stem.replace("-"," ").title())} · <a href="walkthrough_screenshots/{p.name}" target="_blank">Open full resolution</a></figcaption></figure>' for p in screens)
+gallery_css='''*{box-sizing:border-box}body{margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;color:#172c25;background:#f6f7f3}header{max-width:1100px;margin:0 auto 24px}h1{font-size:36px;margin-bottom:4px}header p{color:#53665c}.grid{max-width:1600px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}figure{margin:0;padding:12px;background:#fff;border-radius:10px;box-shadow:0 2px 10px #0001}img{display:block;width:100%;height:auto;background:#eef1ed}figcaption{font-size:13px;padding-top:8px;text-transform:capitalize}a{color:#185c43}'''
+(ROOT/'screenshots.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paybus walkthrough screenshots</title><style>'+gallery_css+'</style><header><h1>Paybus walkthrough screenshots</h1><p>'+str(len(screens))+' full-resolution captures from the installed Android demo on a Pixel 3a Android 14 emulator. Every screenshot is a real app screen from the tested user walkthrough.</p><a href="index.html">Return to the illustrated user guide</a></header><main class="grid">'+cards+'</main></html>',encoding='utf-8')
 print(f'Created guide with {len(PAGES)} chapters and {sum(bool(p["image"]) for p in PAGES)} illustrated chapters')
+print(f'Created full-resolution gallery with {len(screens)} screenshots')
 
 

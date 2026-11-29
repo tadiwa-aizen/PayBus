@@ -55,7 +55,8 @@ private val Gold=Color(0xFFE9BD68)
 class MerchantModel(app: Application): AndroidViewModel(app) {
     val store=Store(app)
     var state by mutableStateOf<ShopState?>(null); private set
-    var actor by mutableStateOf<String?>(null); private set
+    var actor by mutableStateOf("Owner"); private set
+    var syncConfigured by mutableStateOf(app.getSharedPreferences("sync",Context.MODE_PRIVATE).getString("url","").orEmpty().isNotBlank()); private set
     var busy by mutableStateOf(false); private set
     var message by mutableStateOf<String?>(null)
     var cart by mutableStateOf<Map<String,Int>>(emptyMap()); private set
@@ -69,20 +70,17 @@ class MerchantModel(app: Application): AndroidViewModel(app) {
         busy=true
         viewModelScope.launch { try {withContext(Dispatchers.IO){block()};state=withContext(Dispatchers.IO){store.state()};if(success!=null)message=success;SyncWorker.enqueue(getApplication())}catch(e:Exception){message=e.message?:"Something went wrong"}finally{busy=false} }
     }
-    fun login(pin: String) {
-        if(busy)return
-        busy=true;viewModelScope.launch {try {val role=withContext(Dispatchers.IO){store.authenticate(pin)};if(role==null)message="Incorrect PIN" else actor=role}catch(e:Exception){message=e.message}finally{busy=false}}
-    }
-    fun lock(){actor=null;cart=emptyMap();receipt=null;tab="Sell"}
+    fun switchRole(role: String) { require(role in listOf("Owner", "Cashier")); if(actor!=role){actor=role;clear()} }
     fun add(p:Product,delta:Int) {val n=(cart[p.id]?:0)+delta;if(n>p.stock){message="Only ${p.stock} available";return};cart=cart.toMutableMap().apply{if(n<=0)remove(p.id)else put(p.id,n)};requestId=UUID.randomUUID().toString()}
     fun clear(){cart=emptyMap();requestId=UUID.randomUUID().toString()}
     fun checkout(tenders:List<Tender>,phone:String?,done:()->Unit) {
         if(busy)return
-        busy=true;val basket=cart.toMap();val id=requestId;val who=actor?:return
+        busy=true;val basket=cart.toMap();val id=requestId;val who=actor
         viewModelScope.launch {try {val saleId=withContext(Dispatchers.IO){store.sell(who,basket,tenders,phone,id)};state=withContext(Dispatchers.IO){store.state()};receipt=state!!.entries.first{it.id==saleId};clear();done();SyncWorker.enqueue(getApplication())}catch(e:Exception){message=e.message}finally{busy=false}}
     }
     fun sync(url:String,token:String) {
         if(busy)return
+        syncConfigured=url.isNotBlank()
         busy=true
         viewModelScope.launch {try {val n=withContext(Dispatchers.IO){SyncClient.send(store,url,token)};state=withContext(Dispatchers.IO){store.state()};message="$n records acknowledged by server"}catch(e:Exception){message=e.message?:"Server unavailable; records are safe on this device"}finally{busy=false}}
     }
@@ -106,14 +104,14 @@ class MainActivity: ComponentActivity() {
     val imeVisible=WindowInsets.isImeVisible
     Scaffold(modifier=Modifier.imePadding(),snackbarHost={SnackbarHost(snack)},topBar={Column(Modifier.statusBarsPadding().padding(horizontal=20.dp,vertical=12.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){Text("paybus",fontSize=30.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=(-1).sp,color=Pine);Spacer(Modifier.weight(1f));Surface(color=Color(0xFFF0E2C2),shape=RoundedCornerShape(50)){Text("DEMO SHOP",Modifier.padding(horizontal=10.dp,vertical=5.dp),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)}}
-        if(vm.actor!=null)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Mai Rudo’s tuckshop",fontSize=12.sp,color=Muted);Text("${state.pending} waiting to sync",fontSize=12.sp,color=Muted)}
-    }},bottomBar={if(vm.actor!=null)NavigationBar(containerColor=Paper){
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Mai Rudo’s tuckshop",fontSize=12.sp,color=Muted);Text(if(vm.syncConfigured){if(state.pending==0)"All synced" else "${state.pending} waiting to sync"}else"Saved on this device",fontSize=12.sp,color=Muted)}
+    }},bottomBar={NavigationBar(containerColor=Paper){
         val nav=listOf("Sell" to Icons.Outlined.ShoppingBag,"Stock" to Icons.Outlined.Inventory2,"Today" to Icons.Outlined.Insights,"Books" to Icons.Outlined.MenuBook,"More" to Icons.Outlined.MoreHoriz)
         nav.forEach{(name,icon)->NavigationBarItem(selected=vm.tab==name,onClick={vm.tab=name;vm.refresh()},icon={Icon(icon,name)},label={Text(name)},colors=NavigationBarItemDefaults.colors(indicatorColor=Color(0xFFDDE9DF)))}
     }}) { padding->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if(vm.busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-            if(vm.actor==null)Login(vm) else when(vm.tab){"Sell"->Sell(vm,state);"Stock"->Stock(vm,state);"Today"->Today(vm,state);"Books"->Books(vm,state);else->More(vm,state)}
+            when(vm.tab){"Sell"->Sell(vm,state);"Stock"->Stock(vm,state);"Today"->Today(vm,state);"Books"->Books(vm,state);else->More(vm,state)}
         }
     }
     vm.receipt?.let{Receipt(it){vm.receipt=null}}
@@ -127,13 +125,6 @@ class MainActivity: ComponentActivity() {
 @Composable private fun Panel(content:@Composable ColumnScope.()->Unit){Surface(color=Color.White,shape=RoundedCornerShape(18.dp),tonalElevation=0.dp,modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)}}
 @Composable private fun LabelValue(label:String,value:String,strong:Boolean=false){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text(label,Modifier.weight(1f),fontSize=14.sp,color=Muted);Text(value,fontWeight=if(strong)FontWeight.Bold else FontWeight.Medium,fontSize=if(strong)20.sp else 14.sp)}}
 @Composable private fun AmountField(value:String,onChange:(String)->Unit,label:String){OutlinedTextField(value,onChange,label={Text(label)},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(12.dp))}
-@Composable private fun Login(vm:MerchantModel){var pin by rememberSaveable{mutableStateOf("")};Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(20.dp)){
-    Spacer(Modifier.height(25.dp));Heading("Your shop, in your hands","A good day starts\nwith a clear record.","Sell, keep stock and close your till—even without internet.")
-    Panel{Text("Unlock your shop",fontSize=20.sp,fontWeight=FontWeight.SemiBold);OutlinedTextField(pin,{if(it.length<=4)pin=it.filter(Char::isDigit)},label={Text("Staff PIN")},visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword),singleLine=true,modifier=Modifier.fillMaxWidth());Button(onClick={vm.login(pin)},enabled=pin.length==4&&!vm.busy,modifier=Modifier.fillMaxWidth()){Text("Unlock")}}
-    Text("Prototype access\nOwner: 1234 · Cashier: 1111",fontSize=13.sp,color=Muted)
-    Text("This shop contains sample stock and balances. Card payments are simulated; EcoCash is a manual record. No money is moved.",fontSize=12.sp,color=Muted)
-}}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Sell(vm:MerchantModel,s:ShopState){var search by rememberSaveable{mutableStateOf("")};var cat by rememberSaveable{mutableStateOf("All")};var pay by remember{mutableStateOf(false)}
     var searchFocused by remember{mutableStateOf(false)}
@@ -141,7 +132,7 @@ class MainActivity: ComponentActivity() {
     val total=vm.cart.entries.sumOf{(id,q)->s.products.first{it.id==id}.price*q}
     Column(Modifier.fillMaxSize()){
         Column(Modifier.padding(horizontal=20.dp)){if(!imeVisible)Heading("The till","Let’s make a sale.")
-            if(s.shift==null){Panel{Text("Your till is closed");Button(onClick={vm.act(){vm.store.openShift(vm.actor!!)}},enabled=!vm.busy){Text("Open shift")}}}
+            if(s.shift==null){Panel{Text("Your till is closed");Button(onClick={vm.act(){vm.store.openShift(vm.actor)}},enabled=!vm.busy){Text("Open shift")}}}
             OutlinedTextField(search,{search=it},placeholder={Text("Find a product")},leadingIcon={Icon(Icons.Outlined.Search,null)},singleLine=true,keyboardOptions=KeyboardOptions(imeAction=ImeAction.Done),keyboardActions=KeyboardActions(onDone={searchFocused=false;focus.clearFocus();keyboard?.hide()}),modifier=Modifier.fillMaxWidth().padding(top=8.dp).onFocusChanged{searchFocused=it.isFocused},shape=RoundedCornerShape(14.dp))
             if(!imeVisible)FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf("All","Groceries","Drinks","Dairy").forEach{FilterChip(selected=cat==it,onClick={cat=it},label={Text(it,fontSize=12.sp)})}}
         }
@@ -205,15 +196,15 @@ class MainActivity: ComponentActivity() {
         item{Text(if(vm.actor=="Owner")"Tap a product to receive a delivery or record waste. Deliveries create a supplier payable."else"Ask the owner to receive stock or record waste.",fontSize=12.sp,color=Muted)}
     }
     if(add){var name by rememberSaveable{mutableStateOf("")};var price by rememberSaveable{mutableStateOf("")};var cost by rememberSaveable{mutableStateOf("")};var category by rememberSaveable{mutableStateOf("Other")}
-        AlertDialog(onDismissRequest={add=false},title={Text("Add a product")},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){OutlinedTextField(name,{name=it},label={Text("Product name")});OutlinedTextField(category,{category=it},label={Text("Category")});AmountField(price,{price=it},"Shelf price · USD");AmountField(cost,{cost=it},"Unit cost · USD");Text("Starts with zero stock. Receive a delivery to add units.",fontSize=12.sp,color=Muted)}},confirmButton={Button(onClick={vm.act("Product added"){vm.store.createProduct(vm.actor!!,name,category,Money.parse(price),Money.parse(cost))};add=false}){Text("Save product")}},dismissButton={TextButton(onClick={add=false}){Text("Cancel")}})
+        AlertDialog(onDismissRequest={add=false},title={Text("Add a product")},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){OutlinedTextField(name,{name=it},label={Text("Product name")});OutlinedTextField(category,{category=it},label={Text("Category")});AmountField(price,{price=it},"Shelf price · USD");AmountField(cost,{cost=it},"Unit cost · USD");Text("Starts with zero stock. Receive a delivery to add units.",fontSize=12.sp,color=Muted)}},confirmButton={Button(onClick={vm.act("Product added"){vm.store.createProduct(vm.actor,name,category,Money.parse(price),Money.parse(cost))};add=false}){Text("Save product")}},dismissButton={TextButton(onClick={add=false}){Text("Cancel")}})
     }
     selected?.let{p->var qty by rememberSaveable(p.id){mutableStateOf("")};var cost by rememberSaveable(p.id){mutableStateOf(Money.decimal(p.cost))};var price by rememberSaveable(p.id){mutableStateOf(Money.decimal(p.price))};var waste by remember{mutableStateOf(false)};var reason by remember{mutableStateOf("")}
-        AlertDialog(onDismissRequest={selected=null},title={Text(p.name)},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){Row(verticalAlignment=Alignment.CenterVertically){Switch(waste,{waste=it});Text("Record waste",Modifier.padding(start=8.dp))};AmountField(qty,{qty=it},"Quantity · whole units");if(!waste){AmountField(cost,{cost=it},"Unit cost · USD");AmountField(price,{price=it},"Shelf price · USD");Text("Received on supplier credit",fontSize=12.sp,color=Muted)}else OutlinedTextField(reason,{reason=it},label={Text("Reason")})}},confirmButton={Button(onClick={vm.act("Stock updated"){val q=qty.toIntOrNull()?:error("Enter a whole quantity");if(waste)vm.store.waste(vm.actor!!,p.id,q,reason)else vm.store.receive(vm.actor!!,p.id,q,Money.parse(cost),Money.parse(price))};selected=null},enabled=!vm.busy){Text(if(waste)"Record waste"else"Receive stock")}},dismissButton={TextButton(onClick={selected=null}){Text("Cancel")}})
+        AlertDialog(onDismissRequest={selected=null},title={Text(p.name)},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){Row(verticalAlignment=Alignment.CenterVertically){Switch(waste,{waste=it});Text("Record waste",Modifier.padding(start=8.dp))};AmountField(qty,{qty=it},"Quantity · whole units");if(!waste){AmountField(cost,{cost=it},"Unit cost · USD");AmountField(price,{price=it},"Shelf price · USD");Text("Received on supplier credit",fontSize=12.sp,color=Muted)}else OutlinedTextField(reason,{reason=it},label={Text("Reason")})}},confirmButton={Button(onClick={vm.act("Stock updated"){val q=qty.toIntOrNull()?:error("Enter a whole quantity");if(waste)vm.store.waste(vm.actor,p.id,q,reason)else vm.store.receive(vm.actor,p.id,q,Money.parse(cost),Money.parse(price))};selected=null},enabled=!vm.busy){Text(if(waste)"Record waste"else"Receive stock")}},dismissButton={TextButton(onClick={selected=null}){Text("Cancel")}})
     }
 }
 
 private fun date(time:Long)=SimpleDateFormat("dd MMM · HH:mm",Locale.UK).format(Date(time))
-@Composable private fun OwnerOnly(vm:MerchantModel,content: @Composable () -> Unit){if(vm.actor=="Owner")content()else Column(Modifier.padding(24.dp)){Heading("Owner access","Your till is ready.","Financial reports and settings are available to the owner.");OutlinedButton(onClick={vm.lock()}){Text("Switch staff")}}}
+@Composable private fun OwnerOnly(vm:MerchantModel,content: @Composable () -> Unit){if(vm.actor=="Owner")content()else Column(Modifier.padding(24.dp)){Heading("Owner access","Your till is ready.","Financial reports and settings are available to the owner.");OutlinedButton(onClick={vm.switchRole("Owner")}){Text("Switch to Owner")}}}
 
 @Composable private fun Today(vm:MerchantModel,s:ShopState){OwnerOnly(vm){
     var refund by remember{mutableStateOf<Entry?>(null)}
@@ -228,7 +219,7 @@ private fun date(time:Long)=SimpleDateFormat("dd MMM · HH:mm",Locale.UK).format
         if(s.entries.isEmpty())item{Text("Your first sale will appear here.")}
         items(s.entries.take(40),key={it.id}){e->Panel{Row{Column(Modifier.weight(1f)){Text(e.payload.optString("memo",e.type),fontSize=14.sp,fontWeight=FontWeight.SemiBold);Text("#${e.seq} · ${date(e.time)} · ${e.actor}",fontSize=11.sp,color=Muted)};Text(if(e.synced)"Synced"else"Local",fontSize=10.sp,color=Pine)};if(e.type=="sale"){LabelValue("Sale total",Money.usd(e.payload.getLong("total")));Row{TextButton(onClick={vm.receipt=e}){Text("Receipt")};if(s.entries.none{it.type=="refund"&&it.payload.optString("saleId")==e.id})TextButton(onClick={refund=e}){Text("Refund") }else Text("Refunded",fontSize=12.sp,color=Muted)}}}}
     }
-    refund?.let{e->AlertDialog(onDismissRequest={refund=null},title={Text("Refund sale #${e.seq}?")},text={Text("Return all items to stock and pay ${Money.usd(e.payload.getLong("total"))} from the USD drawer. This creates a reversing entry. It does not reverse a card or EcoCash payment with a provider.")},confirmButton={Button(onClick={vm.act("Refund recorded"){vm.store.refund(vm.actor!!,e.id)};refund=null}){Text("Confirm refund")}},dismissButton={TextButton(onClick={refund=null}){Text("Cancel")}})}
+    refund?.let{e->AlertDialog(onDismissRequest={refund=null},title={Text("Refund sale #${e.seq}?")},text={Text("Return all items to stock and pay ${Money.usd(e.payload.getLong("total"))} from the USD drawer. This creates a reversing entry. It does not reverse a card or EcoCash payment with a provider.")},confirmButton={Button(onClick={vm.act("Refund recorded"){vm.store.refund(vm.actor,e.id)};refund=null}){Text("Confirm refund")}},dismissButton={TextButton(onClick={refund=null}){Text("Cancel")}})}
 }}
 
 @Composable private fun Books(vm:MerchantModel,s:ShopState){OwnerOnly(vm){
@@ -250,19 +241,19 @@ private fun date(time:Long)=SimpleDateFormat("dd MMM · HH:mm",Locale.UK).format
 @Composable private fun More(vm:MerchantModel,s:ShopState){
     var cashup by remember{mutableStateOf(false)};var expense by remember{mutableStateOf(false)};var sync by remember{mutableStateOf(false)}
     LazyColumn(contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-        item{Heading("Keep things in order","The working day.","Signed in as ${vm.actor}")}
-        item{Panel{Text("Shift controls",fontSize=20.sp,fontFamily=FontFamily.Serif);Text(s.shift?.let{"Open · started by $it"}?:"Till closed",color=Muted);Button(onClick={if(s.shift==null)vm.act(){vm.store.openShift(vm.actor!!)}else cashup=true},enabled=!vm.busy,modifier=Modifier.fillMaxWidth()){Text(if(s.shift==null)"Open shift"else"Close shift & count cash")};if(vm.actor=="Owner")OutlinedButton(onClick={expense=true},modifier=Modifier.fillMaxWidth()){Text("Record an expense")}}}
+        item{Heading("Keep things in order","The working day.","Demo role: ${vm.actor}")}
+        item{Panel{Text("Demo role",fontSize=20.sp,fontFamily=FontFamily.Serif);Text("Switch roles to explore the different screens. No PIN needed.",fontSize=13.sp,color=Muted);Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){listOf("Owner","Cashier").forEach{role->FilterChip(selected=vm.actor==role,onClick={vm.switchRole(role)},label={Text(role)})}}}}
+        item{Panel{Text("Shift controls",fontSize=20.sp,fontFamily=FontFamily.Serif);Text(s.shift?.let{"Open · started by $it"}?:"Till closed",color=Muted);Button(onClick={if(s.shift==null)vm.act(){vm.store.openShift(vm.actor)}else cashup=true},enabled=!vm.busy,modifier=Modifier.fillMaxWidth()){Text(if(s.shift==null)"Open shift"else"Close shift & count cash")};if(vm.actor=="Owner")OutlinedButton(onClick={expense=true},modifier=Modifier.fillMaxWidth()){Text("Record an expense")}}}
         if(vm.actor=="Owner"){
             item{Panel{Text("Customer change credit",fontSize=20.sp,fontFamily=FontFamily.Serif);if(s.credits.isEmpty())Text("No customer credit yet.",fontSize=13.sp,color=Muted);s.credits.filter{it.value>0}.forEach{(p,v)->LabelValue("•••• ${p.takeLast(4)}",Money.usd(v))}}}
-            item{Panel{Text("Record & synchronization",fontSize=20.sp,fontFamily=FontFamily.Serif);Text("${s.entries.size} permanent entries · ${s.pending} waiting",fontSize=13.sp,color=Muted);OutlinedButton(onClick={sync=true},modifier=Modifier.fillMaxWidth()){Text("Sync settings")};OutlinedButton(onClick={vm.act(){require(vm.store.verify()){"Ledger verification failed"};vm.message="Fingerprints and trial balance verified"}},modifier=Modifier.fillMaxWidth()){Text("Verify ledger integrity")};Text("Sales are stored locally first. Closing the app does not erase them.",fontSize=12.sp,color=Muted)}}
+            item{Panel{Text("Record & synchronization",fontSize=20.sp,fontFamily=FontFamily.Serif);Text(if(vm.syncConfigured)"${s.entries.size} permanent entries · ${s.pending} waiting for server acknowledgement" else "${s.entries.size} permanent entries · saved on this device",fontSize=13.sp,color=Muted);Text("Optional developer sync; no setup is needed to use the demo.",fontSize=12.sp,color=Muted);OutlinedButton(onClick={sync=true},modifier=Modifier.fillMaxWidth()){Text("Sync settings")};OutlinedButton(onClick={vm.act(){require(vm.store.verify()){"Ledger verification failed"};vm.message="Fingerprints and trial balance verified"}},modifier=Modifier.fillMaxWidth()){Text("Verify ledger integrity")};Text("Sales are stored locally first. Closing the app does not erase them.",fontSize=12.sp,color=Muted)}}
         }
-        item{OutlinedButton(onClick={vm.lock()},modifier=Modifier.fillMaxWidth()){Icon(Icons.Outlined.Lock,null);Spacer(Modifier.width(8.dp));Text("Lock / switch staff")}}
-        item{Text("PAYBUS 0.1 · MERCHANT PROTOTYPE",fontSize=10.sp,letterSpacing=1.sp,color=Muted);Text("Sample business, demo PINs, simulated cards. No real payment processing, lending or fiscalisation is enabled.",fontSize=12.sp,color=Muted,modifier=Modifier.padding(top=6.dp))}
+        item{Text("PAYBUS 0.1 · MERCHANT PROTOTYPE",fontSize=10.sp,letterSpacing=1.sp,color=Muted);Text("Sample business, simulated cards. No real payment processing, lending or fiscalisation is enabled.",fontSize=12.sp,color=Muted,modifier=Modifier.padding(top=6.dp))}
     }
     if(cashup){var usd by rememberSaveable{mutableStateOf("")};var zig by rememberSaveable{mutableStateOf("")};var rate by rememberSaveable{mutableStateOf("26.80")}
-        AlertDialog(onDismissRequest={cashup=false},title={Text("Count before you compare")},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){Text("Count the physical cash. Expected totals appear after you submit.",fontSize=13.sp,color=Muted);AmountField(usd,{usd=it},"USD counted");AmountField(zig,{zig=it},"ZiG counted");AmountField(rate,{rate=it},"ZiG per USD")}},confirmButton={Button(onClick={vm.act(){val id=vm.store.cashUp(vm.actor!!,Money.parse(usd),Money.parse(zig),rate);vm.receipt=vm.store.state().entries.first{it.id==id}};cashup=false},enabled=!vm.busy){Text("Submit count")}},dismissButton={TextButton(onClick={cashup=false}){Text("Cancel")}})
+        AlertDialog(onDismissRequest={cashup=false},title={Text("Count before you compare")},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){Text("Count the physical cash. Expected totals appear after you submit.",fontSize=13.sp,color=Muted);AmountField(usd,{usd=it},"USD counted");AmountField(zig,{zig=it},"ZiG counted");AmountField(rate,{rate=it},"ZiG per USD")}},confirmButton={Button(onClick={vm.act(){val id=vm.store.cashUp(vm.actor,Money.parse(usd),Money.parse(zig),rate);vm.receipt=vm.store.state().entries.first{it.id==id}};cashup=false},enabled=!vm.busy){Text("Submit count")}},dismissButton={TextButton(onClick={cashup=false}){Text("Cancel")}})
     }
-    if(expense){var amount by rememberSaveable{mutableStateOf("")};var memo by rememberSaveable{mutableStateOf("")};AlertDialog(onDismissRequest={expense=false},title={Text("Record an expense")},text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)){AmountField(amount,{amount=it},"Amount · USD cash");OutlinedTextField(memo,{memo=it},label={Text("Description")});Text("Paid from the USD drawer.",fontSize=12.sp,color=Muted)}},confirmButton={Button(onClick={vm.act("Expense recorded"){vm.store.expense(vm.actor!!,Money.parse(amount),memo)};expense=false}){Text("Save expense")}},dismissButton={TextButton(onClick={expense=false}){Text("Cancel")}})}
+    if(expense){var amount by rememberSaveable{mutableStateOf("")};var memo by rememberSaveable{mutableStateOf("")};AlertDialog(onDismissRequest={expense=false},title={Text("Record an expense")},text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)){AmountField(amount,{amount=it},"Amount · USD cash");OutlinedTextField(memo,{memo=it},label={Text("Description")});Text("Paid from the USD drawer.",fontSize=12.sp,color=Muted)}},confirmButton={Button(onClick={vm.act("Expense recorded"){vm.store.expense(vm.actor,Money.parse(amount),memo)};expense=false}){Text("Save expense")}},dismissButton={TextButton(onClick={expense=false}){Text("Cancel")}})}
     if(sync)SyncSettings(vm){sync=false}
 }
 

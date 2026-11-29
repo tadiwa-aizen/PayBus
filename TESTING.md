@@ -1,5 +1,22 @@
 # Paybus prototype verification
 
+## Current demo build verification — 29 November 2026
+
+The no-PIN demo build was installed and exercised on a Pixel 3a Android 14 / API 34 emulator. The app opened directly as Owner and showed **Saved on this device** before sync was configured.
+
+| Check | Result |
+|---|---|
+| Debug APK build | Passed |
+| `MerchantFlowTest` Compose UI flows | 2 passed, 0 failed |
+| `DocumentationCaptureTest` Compose walkthrough | 1 passed, 0 failed; 38 full-screen PNG captures; all 34 guide chapters illustrated |
+| APK artifact copies | Match the tested build; SHA-256 `2e593f162d1c95f10a3aa1467b427e391cbd1d645a50800bbb156ba8bebc3c6c` |
+
+The UI flows covered a sale, process restart, cash-up, switching to Cashier and checking owner-only screens. The first run exposed that the role selector was too far down the More list; it was moved to the top and both flows passed on rerun. The opt-in documentation walkthrough exercised sales, all tender choices, customer credit, stock movements, refunds, expenses, cash-up, reports, CSV export, cashier restrictions, offline local saving, a rejected sync token followed by a successful retry, and ledger verification. It saved 38 actual emulator screenshots; all 34 guide chapters now include a screen.
+
+The broader unit suite, remaining instrumented tests, Python receiver suite and lint were not rerun after the access-flow change. Earlier verification results are retained below as historical results for the previous build state.
+
+## Historical verification before the no-PIN demo change
+
 Verified on 28 November 2026 using JDK 17, Gradle 8.13, Android SDK 36, and a Pixel 3a Android 14 / API 34 emulator.
 
 ## Results
@@ -49,9 +66,9 @@ The UI runs exposed and resolved keyboard/layout interference with product selec
 - Minimum Android: API 26
 - Target Android: API 36
 - Signing: local debug key
-- SHA-256: `1f3a9084b9925f0da6c920091f7f2e959b79a3126441a7b63943620a1781ec4c`
+- Historical SHA-256: `1f3a9084b9925f0da6c920091f7f2e959b79a3126441a7b63943620a1781ec4c` (previous build; superseded by the current demo build above)
 
-## Final packaging verification on 29 November 2026
+## Earlier packaging verification on 29 November 2026 (before the no-PIN update)
 
 - Rebuilt the debug APK, reran Kotlin unit verification and Android lint successfully. The APK SHA-256 remains identical to the artifact recorded above.
 - Reran all 19 Android regression tests successfully. The additional opt-in documentation test was skipped in the normal run and passed separately with `captureDocs=true`.

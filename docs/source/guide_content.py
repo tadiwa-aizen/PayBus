@@ -8,7 +8,7 @@ def T(headers, rows): return ("table", [headers, rows])
 def C(text): return ("code", text)
 
 PAGES = [
-dict(title="Before you start", image=None, blocks=[
+dict(title="Before you start", image="00-owner-start.png", blocks=[
 P("Paybus records shop activity on an Android device: sales, stock movements, customer change credit, expenses, refunds and cash counts. This guide explains the features delivered in version 0.1.0, including what each action changes and how to check the result."),
 H("What you need"),
 B("An Android phone or tablet running Android 8.0 or later, or the development emulator.", "The supplied paybus-0.1.0-demo.apk. Open the file on the device and follow Android's installation prompts. If Android requests installation permission for the app opening the APK, grant it only for this supplied development package.", "Synthetic training transactions. This version opens Mai Rudo's sample tuckshop with sample products and a USD 20 opening cash balance. It is not an empty live merchant account."),
@@ -18,35 +18,32 @@ H("How to read the guide"),
 P("Follow the numbered instructions beside each screenshot. Names in bold match controls in the app. Scroll a screen or dialog when a control is below the visible area. Screenshots were captured from the installed Android app, using training transactions; your record numbers, balances, dates and pending counts will differ."),
 P("The example rate of 26.80 ZiG per USD is an illustration entered into the app, not a current exchange-rate quotation. The sample phone number 0772555014 is used consistently in the walkthrough."),
 H("A first successful practice session"),
-S("Unlock as Owner with 1234 and open a shift.","Sell one cooking oil and one loaf for USD 4.50. Add a USD 5 cash payment and save USD 0.50 as customer credit.","Read the receipt, inspect Stock and Books, then close the shift in More.","For this isolated practice sale, count USD 25 and ZiG 0. The USD 20 opening balance is still in the drawer. Other transactions change those expected amounts.")]),
+P("Open a shift, sell cooking oil and bread for USD 4.50, take USD 5 cash and save USD 0.50 credit. Read the receipt, review Books and complete cash-up. With the USD 20 starting drawer, count USD 25 and ZiG 0 before other activity.")]),
 
-dict(title="Roles and navigation", image=None, blocks=[
+dict(title="Roles and navigation", image="02-open-till.png", blocks=[
 P("The bottom navigation has five areas. The current area is highlighted. Changing tabs does not close an open shift. A basket is held in memory while the app stays alive; a completed sale is committed to the local database."),
-T(["Area","What you use it for"],[["Sell","Search products, adjust quantities and complete checkout."],["Stock","Inspect stock, cost and shelf price. Owners can add products, receive deliveries and record waste."],["Today","Owner overview, briefing and the latest 40 activity records. Reopen recent sale receipts or refund a sale."],["Books","Owner income statement, financial position, payment balances, trial balance and CSV export."],["More","Open or close a shift, lock the app, and access owner expense, credit, sync and integrity controls."]]),
+T(["Area","What you use it for"],[["Sell","Search products, adjust quantities and complete checkout."],["Stock","Inspect stock, cost and shelf price. Owners can add products, receive deliveries and record waste."],["Today","Owner overview, briefing and the latest 40 activity records. Reopen recent sale receipts or refund a sale."],["Books","Owner income statement, financial position, payment balances, trial balance and CSV export."],["More","Open or close a shift, switch demo roles, and access owner expense, credit, sync and integrity controls."]]),
 H("Who can do what"),
-T(["Feature","Owner 1234","Cashier 1111"],[["Sell and use all five tender choices","Yes","Yes"],["Open a shift and submit cash-up","Yes","Yes"],["View Stock including displayed cost","Yes","Yes"],["Add products, receive stock or record waste","Yes","No"],["Today, receipt history and refunds","Yes","No"],["Books and CSV export","Yes","No"],["Record expenses, inspect credit balances, configure sync or verify ledger","Yes","No"],["Lock and switch staff","Yes","Yes"]]),
-P("These are shared demonstration roles, not individual staff accounts. The history records Owner or Cashier. There is no user-management screen, PIN-change flow or configurable permission editor in this version. The shop name is also fixed in the prototype."),
-P("The pending number below the Paybus logo counts records waiting for server acknowledgement. It is not a count of failed payments, unpaid customer bills or card settlements.")]),
+T(["Feature","Owner demo","Cashier demo"],[["Sell and use all five tender choices","Yes","Yes"],["Open a shift and submit cash-up","Yes","Yes"],["View Stock including displayed cost","Yes","Yes"],["Add products, receive stock or record waste","Yes","No"],["Today, receipt history and refunds","Yes","No"],["Books and CSV export","Yes","No"],["Record expenses, inspect credit balances, configure sync or verify ledger","Yes","No"],["Switch demo role","Yes","Yes"]]),
+P("These are shared demonstration roles, not individual staff accounts. The history records Owner or Cashier. There is no user-management screen or configurable permission editor in this version. The shop name is also fixed in the prototype."),
+P("When sync is configured, the status below the Paybus logo shows records waiting for server acknowledgement. Without sync, it confirms that records are saved on this device. Neither status means a payment failed or a customer bill is unpaid.")]),
 
-dict(title="Unlock and switch staff", image="01-login.png", blocks=[
-P("Start on the **Unlock your shop** screen. The same screen is used after you choose to lock the app."),
-S("Tap **Staff PIN** and enter four digits: 1234 for Owner or 1111 for Cashier.","Tap **Unlock**. The button is enabled when four digits have been entered.","If the PIN is wrong, read the **Incorrect PIN** message and try again. After five wrong attempts, wait one minute before trying again.","Before handing the device to another person, open **More**, scroll down and tap **Lock / switch staff**. The next person enters the appropriate PIN."),
-H("What locking changes"),
-P("Locking ends the current UI session and clears an unfinished basket. It does not erase completed sales, remove stock records or close the shop's shift. The next user can continue the same open shift."),
-H("Do not rely on the background button"),
-P("Use the explicit lock control when you want to sign out. The app does not provide a configurable inactivity timeout. A fresh process starts at the PIN screen, but a device rotation or simply returning from another app can retain the session."),
-P("**Screenshot:** the real sign-in screen and the public prototype credentials. There is no merchant registration or password-reset flow here.")]),
+dict(title="Switch demo roles", image="03-demo-role.png", blocks=[
+P("The demo opens directly in the Owner role, with no sign-in or password step. The sample shop is ready to explore immediately."),
+S("Open **More** and find **Demo role**.","Tap **Cashier** to see the restricted staff experience.","Tap **Owner** to return to the full demo.","Role changes take effect immediately and do not close a shift. The activity history records Owner or Cashier for each action."),
+H("What the demo role means"),
+P("These are shared sample roles for exploring the interface, not individual staff accounts. Anyone can switch roles. This is convenient for a guided demo and is not suitable for real staff access control.")]),
 
-dict(title="Open a shift", image="02-closed-till.png", blocks=[
+dict(title="Open a shift", image="02-open-till.png", blocks=[
 P("A shift must be open before you complete a sale or issue a refund. Only one shift is open on this device at a time."),
-S("Unlock the app and open **Sell**.","When the till is closed, tap **Open shift** in the card below the page title. You can also use **More > Open shift**.","Wait for the closed-till card to disappear. Product add buttons become available.","If you want to confirm the shift status, open **More**. It shows whether the shift is open and which role started it."),
+S("Open **Sell** directly from the bottom navigation.","When the till is closed, tap **Open shift** in the card below the page title. You can also use **More > Open shift**.","Wait for the closed-till card to disappear. Product add buttons become available.","If you want to confirm the shift status, open **More**. It shows whether the shift is open and which role started it."),
 H("Opening cash"),
 P("The demonstration starts with USD 20 in the drawer. Opening a shift does not ask you for a new float and does not reset the recorded drawer balance. After a previous cash-up, the counted cash carries into the next shift."),
 H("Changing staff during a shift"),
-P("Use **Lock / switch staff** to change roles. This does not create a separate till or automatically close the shift. Each subsequent entry records the role that performs it."),
+P("Use **More > Demo role** to switch between Owner and Cashier without closing the shift. Each subsequent entry records the role selected for the demo."),
 H("If the controls are unavailable"),
 P("A product cannot be added beyond its available quantity. A sale cannot be completed with an empty basket. Wait for any operation in progress to finish before retrying."),
-P("**Screenshot:** a closed till. The pending opening-balance record is expected in a fresh sample shop.")]),
+P("**Screenshot:** the till after opening the shift. The pending opening-balance record is expected in a fresh sample shop.")]),
 
 dict(title="Build and change a basket", image="09-basket.png", blocks=[
 P("Use **Sell** to choose the goods the customer is buying. Shelf prices are in USD; checkout can record another supported tender."),
@@ -54,7 +51,7 @@ S("Tap **Find a product** and type part of its name. Search is not case-sensitiv
 H("Keep the stock limit in mind"),
 P("The add control stops when the selected quantity reaches the quantity on hand. Stock falls only after a successful completed sale. If a shelf count is wrong, ask the owner to investigate it rather than substituting another product."),
 H("Keyboard and draft behaviour"),
-P("The layout becomes compact while searching. Selecting a product or using the keyboard's Done action returns to the basket controls. Draft baskets and payment rows are not durable orders; finish the sale before locking, force-stopping or closing the process."),
+P("The layout becomes compact while searching. Selecting a product or using the keyboard's Done action returns to the basket controls. Draft baskets and payment rows are not durable orders; finish the sale before force-stopping or closing the process."),
 P("**Screenshot:** one oil and one loaf, totaling USD 4.50. The product search is still filtered to the loaf; the oil remains in the basket.")]),
 
 dict(title="Record a USD cash payment", image="10-cash-payment.png", blocks=[
@@ -266,7 +263,7 @@ H("Correction limits"),
 P("There is no edit-cash-up or undo-count screen. Opening another shift does not erase the previous variance or recreate an opening float. If a count was entered incorrectly during training, retain the record and document the mistake rather than inventing a sale to hide it."),
 P("**Screenshot:** the completed training cash-up with an intentional USD 0.10 shortage.")]),
 
-dict(title="Work without an internet connection", image="13-credit-balance.png", blocks=[
+dict(title="Work without an internet connection", image="35-local-save.png", blocks=[
 P("Completed merchant actions are saved locally first. You can run checkout, update stock, record expenses, refund in recorded cash, inspect local reports and close a shift without connecting to the receiver."),
 H("What is safe to expect"),
 B("A completed sale updates stock, money, credit and its journal in one database transaction.","A successful receipt confirms local persistence. Closing and reopening the app does not intentionally remove completed entries.","Records wait for server acknowledgement separately. The pending count can rise while you keep working."),
@@ -274,7 +271,7 @@ H("What offline does not mean"),
 P("Offline merchant recording is not offline card approval. Card demo remains a simulation. EcoCash record still requires independent confirmation before you record it. The app cannot verify an external payment just because it can save a local sale."),
 H("Protect the original device"),
 P("Do not uninstall Paybus or clear its app storage to resolve a network problem. Both actions can remove the local database. Cloud backup and device transfer are disabled in this prototype, and there is no restore-to-new-device flow."),
-P("An unfinished basket or payment dialog is not a durable transaction. Finish it and wait for Sale recorded before locking the device or terminating the process."),
+P("An unfinished basket or payment dialog is not a durable transaction. Finish it and wait for Sale recorded before terminating the process."),
 H("After reconnecting"),
 P("The owner can use Save & sync in Sync settings, or allow background retries when a receiver has been configured. Switch tabs or run manual sync to refresh a pending number that looks stale."),
 P("**Screenshot:** local customer credit exists while entries are still waiting to sync. Pending does not mean that the credit or sale failed to save.")]),
@@ -310,23 +307,23 @@ P("A valid chain does not prove that the goods were physically counted, that a p
 H("If verification fails"),
 P("Preserve the device and its data. Record the message, app version and the action being attempted. Contact the developer or administrator for investigation. Do not clear storage, reinstall the app or create compensating transactions to make the warning disappear."),
 H("Privacy in this build"),
-P("Customer phone numbers and receiver credentials are protected with Android Keystore-backed encryption. The local database is app-private, but the whole database is not SQLCipher-encrypted. Keep the device protected and use only training data with the supplied public PINs."),
+P("Customer phone numbers and receiver credentials are protected with Android Keystore-backed encryption. The local database is app-private, but the whole database is not SQLCipher-encrypted. Keep the device protected and use only synthetic training data."),
 P("**Screenshot:** the successful integrity message after the training workflow.")]),
 
 dict(title="Use the cashier role", image="32-cashier-restricted.png", blocks=[
 P("The cashier role exposes the till and shift controls while restricting owner reporting and maintenance actions."),
-S("From More, choose **Lock / switch staff**.","Enter 1111 and tap **Unlock**.","Use Sell for checkout and Stock to read availability, cost and price.","Use More to open a shift, submit a blind cash-up, or lock the app again.","If an owner-only action is required, switch staff and have the owner use their role. Do not treat the restriction page as an app failure."),
+S("From More, tap **Cashier**.","Use Sell for checkout and Stock to read availability, cost and price.","Use More to open a shift or submit a blind cash-up.","If an owner-only action is required, tap **Owner**. The restriction page is expected for the cashier demo role."),
 H("Restricted screens"),
 P("Today and Books display **Owner access** for the cashier. Refunds, expense recording, product creation, stock receipt and waste, credit-balance inspection, sync settings and integrity verification are not available to that role."),
 H("Shared shift behaviour"),
 P("Switching roles does not close a shift. A cashier can continue a shift started by Owner and can close it. The history records the role performing each action rather than a named individual."),
 H("Drafts and receipts"),
-P("Switching staff clears the unfinished basket. Complete or deliberately abandon it before locking. A cashier can read the immediate receipt after a sale, but cannot browse the owner's recent-activity history to reopen earlier receipts."),
-P("**Screenshot:** the actual restriction shown when a cashier opens Books. These demo PINs are public and are not a substitute for production staff provisioning.")]),
+P("Switching the demo role clears the unfinished basket. Complete or deliberately abandon it before changing roles. A cashier can read the immediate receipt after a sale, but cannot browse the owner's recent-activity history to reopen earlier receipts."),
+P("**Screenshot:** the actual restriction shown when the cashier demo role opens Books.")]),
 
-dict(title="Resolve checkout and stock problems", image=None, blocks=[
+dict(title="Resolve checkout and stock problems", image="36-stock-limit.png", blocks=[
 T(["What you see","What to check and do"],[
-["Unlock is unavailable","Enter exactly four digits. Use the prototype role PIN. After five wrong attempts, wait one minute."],
+["Owner screen is restricted","Open More and switch the demo role to Owner."],
 ["Cannot add a product","Open a shift. Check stock on hand and whether the selected quantity has already reached it. Wait for the current operation to finish."],
 ["Product not found","Clear or change the name search and select All. Custom categories are not all represented by shortcut chips."],
 ["Complete sale is unavailable","Tap Add payment after entering the amount. Check that the added rows cover the basket. Typing an amount alone is insufficient."],
@@ -340,7 +337,7 @@ T(["What you see","What to check and do"],[
 ["Sale already refunded","The original sale remains visible, but a second refund is blocked. Inspect the existing refund rather than repeating it."]]),
 P("If an operation reports an error, inspect the resulting records before entering the same real-world action again. A receipt confirms a local completed sale; a network error during sync does not mean that the sale should be recreated.")]),
 
-dict(title="Resolve sync and reporting problems", image=None, blocks=[
+dict(title="Resolve sync and reporting problems", image="34-sync-failure.png", blocks=[
 T(["What you see","What to check and do"],[
 ["Records keep waiting to sync","Confirm that a receiver URL and token were saved, that the local receiver is running, and that the device can reach it. Refresh the screen after a background run."],
 ["Sync failed 401","The receiver did not accept the token. Enter the token used when the receiver process was started."],
@@ -356,18 +353,18 @@ T(["What you see","What to check and do"],[
 ["New phone does not recover the shop","This prototype has no device restoration, CSV import or multi-device download workflow. Uploaded events are not an automatic restore service."]]),
 P("When reporting an issue, include Paybus version 0.1.0, the screen and button used, the exact message, the record number where available, and whether the receiver was configured. Avoid sharing customer phone numbers or receiver tokens in screenshots.")]),
 
-dict(title="Daily routine and feature boundaries", image=None, blocks=[
+dict(title="Daily routine and feature boundaries", image="24-owner-today.png", blocks=[
 H("At the start"),
-S("Unlock with the appropriate role and confirm whether a shift is already open.","Check stock availability and any fixed low-stock alerts.","Open a shift if needed. Remember that cash carries forward from prior recorded activity; there is no new-float entry here."),
+S("The app opens directly in the Owner demo. Confirm whether a shift is already open.","Check stock availability and any fixed low-stock alerts.","Open a shift if needed. Remember that cash carries forward from prior recorded activity; there is no new-float entry here."),
 H("During trading"),
 S("Check basket quantities and the added tender rows before completing each sale.","Confirm external payments independently. Read the receipt before starting the next customer.","Record real deliveries, waste, expenses and refunds promptly. Keep phone-number digits consistent for change credit.","Treat Local or pending records as locally saved until acknowledged, not as failed sales."),
 H("At closing"),
-S("Complete or deliberately clear the unfinished basket.","Count USD and ZiG physically and submit blind cash-up.","Review the variance, daily activity and Books. Export CSV if needed.","If configured, sync and check acknowledgement. Lock the app before handover."),
+S("Complete or deliberately clear the unfinished basket before switching demo roles.","Count USD and ZiG physically and submit blind cash-up.","Review the variance, daily activity and Books. Export CSV if needed.","If configured, sync and check acknowledgement. Use **More > Demo role** for a guided role switch."),
 H("Features that are not in version 0.1"),
-P("There is no live card or NFC acceptance, direct EcoCash integration, bank settlement, fiscalisation, tax filing, KYC onboarding, lending, wholesaler ordering, barcode scan, receipt printing or sharing, multi-shop setup, multi-till merge, data restore, customer-credit transfer, individual staff management, configurable PINs, partial refund, product deletion, standalone repricing, supplier payment, cash transfer to a safe, cash-flow statement or custom report-date range."),
-P("The original Paybus HTML and business proposals describe a broader direction. Use this guide as the operating reference for the Android build actually delivered; roadmap concepts are not hidden controls waiting to be switched on.")]),
+P("There is no live card or NFC acceptance, direct EcoCash integration, bank settlement, fiscalisation, tax filing, KYC onboarding, lending, wholesaler ordering, barcode scan, receipt printing or sharing, multi-shop setup, multi-till merge, data restore, customer-credit transfer, individual staff management, production access control, partial refund, product deletion, standalone repricing, supplier payment, cash transfer to a safe, cash-flow statement or custom report-date range."),
+P("Use this guide as the operating reference for the Android build actually delivered; roadmap concepts are not app features.")]),
 
-dict(title="Local receiver setup for the administrator", image=None, blocks=[
+dict(title="Local receiver setup for the administrator", image="29-sync-settings.png", blocks=[
 P("This section is for the person running the development computer. A cashier does not need it to record offline sales. The supplied Python receiver stores events locally and listens on loopback only."),
 H("Start the receiver"),
 S("Install or use Python 3.10 or later. The receiver uses only the Python standard library.","Open PowerShell in the PayBus project folder.","Choose a local development token and set it in the same shell that starts the server.","Start backend/server.py and keep that process running while synchronizing."),

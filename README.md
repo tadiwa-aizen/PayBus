@@ -15,9 +15,9 @@ Open this folder in Android Studio with JDK 17 and Android SDK 36. Set `sdk.dir`
 
 The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. Android 8.0 / API 26 or later is required. The app targets API 36.
 
-Demo credentials: **Owner 1234**, **Cashier 1111**. These are intentionally public prototype credentials. Use synthetic data only. Five incorrect PIN attempts trigger a one-minute lockout.
+The app opens directly in the Owner demo. In **More → Demo role**, switch to Cashier to explore its restricted screens or back to Owner. No PIN is required. Roles are for guided demonstration only; use synthetic data.
 
-1. Unlock the demo shop and open a shift.
+1. Open the demo shop and open a shift.
 2. Add products to the basket, then select **Take payment**.
 3. Add one or more payments. USD cash, ZiG cash, manually confirmed EcoCash, simulated cards and customer change credit are supported.
 4. For overpaid USD cash, return cash or save the change against a customer phone number.

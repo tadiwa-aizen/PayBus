@@ -1,0 +1,25 @@
+# Optional black-box smoke flow. Requires a clean sample app and Maestro installed.
+appId: zw.co.paybus
+---
+- launchApp:
+    clearState: true
+- tapOn: "Staff PIN"
+- inputText: "1234"
+- tapOn: "Unlock"
+- tapOn: "Open shift"
+- tapOn: "Find a product"
+- inputText: "Cooking"
+- tapOn: "Add Cooking oil 2L"
+- tapOn: "Take payment"
+- tapOn: "Add payment"
+- tapOn: "Complete sale"
+- assertVisible: "Sale recorded"
+- tapOn: "Done"
+- tapOn: "More"
+- tapOn: "Close shift & count cash"
+- tapOn: "USD counted"
+- inputText: "23.50"
+- tapOn: "ZiG counted"
+- inputText: "0"
+- tapOn: "Submit count"
+- assertVisible: "Shift closed"

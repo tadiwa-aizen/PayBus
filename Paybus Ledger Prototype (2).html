@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paybus Ledger Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: an ink stage holding paper devices. Serif speaks, sans counts, mono records.
+     One bold thing: the record itself, as a tape under the masthead and a bus in the network view. */
+  color-scheme:dark;
+  --ink:#0A0C0F; --ink-2:#101318; --hair:rgba(255,255,255,.09); --hair-2:rgba(255,255,255,.17);
+  --snow:#F2F0EA; --fog:#A3AAB4; --dim:#737B87;
+  --paper:#F5F3EE; --rule:#E4E0D7; --rule-2:#D3CEC2; --text:#13161A; --mute:#636972; --faint:#8F959E;
+  --teal:#0E5A66; --teal-d:#0A4650; --teal-l:#55BDCB; --teal-w:#E3EEEF;
+  --gold:#A9864F; --gold-l:#D9BA80;
+  --pos:#1B7A4E; --pos-w:#E4F1EA; --warn:#A06A0C; --warn-w:#F8EED9; --neg:#B4372B; --neg-w:#F9E7E4;
+  --c1:#00889C; --c2:#B87F1E; --c3:#6B7FD1; --c4:#C4563C; --c5:#8E5AA8;
+  --serif:'Newsreader',Georgia,'Times New Roman',serif;
+  --sans:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --dev:0 0 0 1px rgba(255,255,255,.08),0 44px 90px -34px #000,0 0 150px -60px rgba(85,189,203,.42);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--snow);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(1000px 560px at 12% -10%,rgba(14,90,102,.40),transparent 62%),radial-gradient(760px 500px at 98% 0%,rgba(169,134,79,.11),transparent 60%),repeating-linear-gradient(180deg,transparent 0 35px,rgba(255,255,255,.016) 35px 36px)}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button[disabled]{cursor:not-allowed}
+h1,h2,h3,p{margin:0}h1,h2,h3{text-wrap:balance}
+:focus-visible{outline:2px solid var(--teal-l);outline-offset:2px}
+.serif{font-family:var(--serif);font-weight:500;letter-spacing:-.012em}
+.mono{font-family:var(--mono)}.mute{color:var(--mute)}.sm{font-size:12.5px}.r{text-align:right}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ic{flex:none}
+.cnt{display:inline!important;font:inherit!important;color:inherit!important;letter-spacing:inherit!important}
+.lbl{display:block;font-size:12.5px;font-weight:500;color:var(--mute)}
+#app{position:relative;max-width:1340px;margin:0 auto;padding:0 20px 110px}
+
+/* masthead and the tape */
+.mast{display:flex;align-items:center;gap:20px;padding:18px 0 14px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:16px;margin-right:auto}
+.wm{font:500 31px/1 var(--serif);letter-spacing:-.025em}
+.wm::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--teal-l);margin-left:3px}
+.tag{font:italic 400 15.5px var(--serif);color:var(--fog)}
+.views{display:flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid var(--hair)}
+.views button{border:0;background:none;height:38px;padding:0 19px;border-radius:999px;color:var(--fog);font-weight:500;font-size:14px}
+.views button.on{background:var(--snow);color:var(--ink)}
+.mast-r{display:flex;align-items:center;gap:14px}
+.proto{font-size:12.5px;color:var(--dim)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:15px;white-space:nowrap;transition:background .15s,transform .08s}
+.btn:active{transform:scale(.98)}.btn[disabled]{opacity:.36}
+.btn.pri{background:var(--teal);color:#fff}.btn.pri:hover{background:var(--teal-d)}
+.btn.ink{background:var(--text);color:#fff}
+.btn.ghost{border-color:var(--rule-2);color:var(--text);background:transparent}
+.btn.sm{height:38px;padding:0 16px;font-size:13.5px}.btn.lg{height:58px;padding:0 28px;font-size:17px}.btn.block{width:100%}
+.mast .btn.pri,.panel .btn.pri,.demobar .btn.pri{background:#137585;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.mast .btn.pri:hover,.panel .btn.pri:hover,.demobar .btn.pri:hover{background:#1A8799}
+.panel .btn.ghost,.demobar .btn.ghost{border-color:var(--hair-2);color:var(--snow)}
+.tape{display:flex;align-items:center;gap:18px;border-block:1px solid var(--hair);padding:9px 0;margin-bottom:22px;overflow:hidden;font-size:12.5px}
+.tape-h{display:flex;gap:16px;align-items:center;flex:none;color:var(--fog)}
+.tape-h b{color:var(--snow);font-weight:500}
+.okdot::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#46C58B;margin-right:6px;vertical-align:1px}
+.tape-run{display:flex;gap:8px;overflow:hidden;flex:1;-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent);mask-image:linear-gradient(90deg,#000 78%,transparent)}
+.tp{display:inline-flex;gap:8px;align-items:baseline;flex:none;padding:3px 10px;border:1px solid var(--hair);border-radius:7px;font:11.5px var(--mono);color:var(--fog);white-space:nowrap}
+.tp i{font-style:normal;color:var(--dim)}.tp b{color:var(--snow);font-weight:500}.tp u{text-decoration:none;color:var(--snow)}.tp em{font-style:normal}.tp code{font:inherit;color:var(--teal-l)}
+.tp.new{animation:tpin .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes tpin{from{opacity:0;transform:translateX(-26px);background:rgba(85,189,203,.28)}}
+.stage.enter{animation:viewin .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewin{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(100%)}}
+.cap{max-width:780px;margin:20px auto 0;text-align:center;color:var(--fog);font:italic 400 16.5px/1.5 var(--serif)}
+
+/* shared controls */
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar,.sugg::-webkit-scrollbar{display:none}
+.chips.wrap{flex-wrap:wrap;margin:12px 0}.chips.mt{margin-top:18px;flex-wrap:wrap}
+.chipb{flex:none;height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--rule-2);background:#fff;font-size:13.5px;font-weight:500;color:var(--text);white-space:nowrap}
+.chipb.on{background:var(--text);color:#fff;border-color:var(--text)}
+.chipb.strong{border-color:var(--teal);color:var(--teal)}.chipb[disabled]{opacity:.4}
+.panel .chipb{background:transparent;border-color:var(--hair-2);color:var(--fog);height:36px}
+.panel .chipb.on{background:var(--snow);color:var(--ink);border-color:var(--snow)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 12px}
+.pad button{height:54px;border-radius:14px;border:1px solid var(--rule);background:#fff;font-size:21px;font-weight:500;color:var(--text)}
+.pad button:active{background:var(--teal-w)}
+.seg{display:flex;padding:3px;border-radius:12px;background:rgba(19,22,26,.07)}
+.seg button{flex:1;height:38px;border:0;background:none;border-radius:9px;font-size:13.5px;font-weight:500;color:var(--mute)}
+.seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.row2>.btn{flex:1}
+label{display:block;font-size:12.5px;font-weight:500;color:var(--mute);margin:12px 0 6px}
+input{width:100%;height:50px;border-radius:14px;border:1px solid var(--rule-2);background:#fff;padding:0 14px;font:500 16px var(--sans);color:var(--text)}
+input:focus{outline:2px solid var(--teal);outline-offset:1px}
+.empty{padding:28px 22px;color:var(--mute);font-size:13.5px;align-self:center}.empty .serif{font-size:21px;color:var(--text);margin-bottom:6px}
+.tblwrap{overflow:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;font-weight:500;color:var(--mute);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--text);white-space:nowrap}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.tbl .r,.stm .r,.otbl .r,.jr .r{text-align:right;font-variant-numeric:tabular-nums}
+.tbl.sm{font-size:12.5px}.tbl.sm td,.tbl.sm th{padding:6px 9px}
+.code{font:11.5px var(--mono);color:var(--faint);margin-right:8px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--pos-w);color:var(--pos);white-space:nowrap}
+.kv{list-style:none;margin:0 0 10px;padding:0}
+.kv li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:13.5px}
+.kv span{color:var(--mute)}.kv b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.ticks{list-style:none;padding:0;margin:14px 0 20px}
+.ticks li{position:relative;padding:5px 0 5px 26px;font-size:14px}
+.ticks li::before{content:"";position:absolute;left:2px;top:11px;width:12px;height:6px;border-left:2px solid var(--teal);border-bottom:2px solid var(--teal);transform:rotate(-45deg)}
+.prog{height:6px;border-radius:3px;background:var(--rule);overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;background:var(--teal);border-radius:3px}.prog.gold i{background:var(--gold)}
+.jr{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+.jr th{text-align:left;font-weight:500;color:var(--mute);font-size:11.5px;padding:6px 0;border-bottom:1px solid var(--text)}
+.jr td{padding:6px 0;border-bottom:1px solid var(--rule)}
+.jr tfoot td{font-weight:600;color:var(--pos);border-bottom:3px double var(--pos)}
+.panel .jr th{color:var(--fog);border-color:var(--hair-2)}.panel .jr td{border-color:var(--hair)}.panel .jr tfoot td{color:#62D5A2;border-color:#62D5A2}.panel .code{color:var(--dim)}
+
+/* the tablet */
+.dev-tablet{max-width:1260px;margin:0 auto;padding:10px;border-radius:30px;background:linear-gradient(180deg,#22262E,#101318);box-shadow:var(--dev)}
+.t-screen{background:var(--paper);color:var(--text);border-radius:21px;overflow:hidden;display:grid;grid-template-rows:58px minmax(0,1fr);height:700px;height:clamp(600px,calc(100dvh - 210px),730px);color-scheme:light}
+.t-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--rule);background:#FBFAF7}
+.t-shop b{font:500 18px var(--serif)}.t-shop span{margin-left:10px;color:var(--mute);font-size:13px}
+.t-meta{display:flex;gap:12px;color:var(--mute);font-size:13px;align-items:baseline}
+.t-right{display:flex;justify-content:flex-end;gap:10px;align-items:center}
+.netpill{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--rule-2);background:#fff;font-size:13px;font-weight:500;color:var(--text)}
+.netpill i{width:8px;height:8px;border-radius:50%;background:var(--pos)}
+.netpill.off{background:var(--warn-w);border-color:#E3CB97;color:#6B4708}.netpill.off i{background:var(--warn)}
+.who{font-size:13px;font-weight:500;padding:8px 13px;border-radius:999px;background:var(--text);color:#fff}
+.t-body{display:grid;grid-template-columns:88px minmax(0,1fr);min-height:0}
+.rail{display:flex;flex-direction:column;gap:4px;padding:10px 8px;background:#EEEBE4;border-right:1px solid var(--rule)}
+.rail button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;border:0;background:none;border-radius:14px;font-size:11.5px;font-weight:500;color:var(--mute)}
+.rail button.on{background:var(--text);color:#fff}.rail button[disabled]{opacity:.55}
+.rail em{position:absolute;top:3px;right:3px;font-style:normal;font-size:9.5px;font-weight:600;background:var(--gold);color:#fff;border-radius:6px;padding:1px 5px}
+.rail .grow{flex:1}
+.t-main{min-width:0;min-height:0;overflow:auto}
+.sell{display:grid;grid-template-columns:minmax(0,1fr) 376px;height:100%}
+.prod{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;padding:14px 0 0 16px}
+.prod .chips{padding:0 16px 12px 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;overflow-y:auto;padding:8px 16px 16px 0;align-content:start}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:94px;padding:12px 13px;text-align:left;border:1px solid var(--rule);border-radius:16px;background:#fff;color:var(--text);transition:transform .08s}
+.tile:active{transform:scale(.97)}
+.tile.has{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.tile.out{opacity:.45}.tile.misc{border-style:dashed;background:transparent}
+.tn{font-size:13.5px;font-weight:500;line-height:1.25}
+.tf{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.tf b{font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.tf em{font-style:normal;font-size:11.5px;color:var(--faint);text-align:right}
+.tf em.low{color:var(--warn);font-weight:500}.tf em.low::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warn);margin-right:4px;vertical-align:1px}
+.tq{position:absolute;top:-7px;right:-7px;min-width:24px;height:24px;border-radius:12px;background:var(--teal);color:#fff;font:600 12.5px/24px var(--sans);text-align:center;padding:0 6px}
+.basket,.tright{display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#fff;border-left:1px solid var(--rule);min-height:0}
+.basket>header,.tright>header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:16px 18px 10px}
+.basket h2,.tright h2,.did h2,.rlist h2,.tleft h2{font-size:25px;line-height:1.15}
+.blines,.pays{list-style:none;margin:0;padding:0 18px;overflow-y:auto}
+.blines li{display:grid;grid-template-columns:minmax(0,1fr) auto 66px;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.bn b{display:block;font-size:13.5px;font-weight:500;line-height:1.25}.bn span{font-size:12px;color:var(--faint)}
+.stp{display:flex;align-items:center;gap:2px}
+.stp button{width:36px;height:36px;border-radius:50%;border:1px solid var(--rule-2);background:#fff;display:grid;place-items:center;color:var(--text)}
+.stp span{min-width:26px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.bl{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+.basket>footer{padding:14px 18px 18px;border-top:1px solid var(--rule)}
+.tot{display:flex;justify-content:space-between;align-items:baseline}.tot>span{color:var(--mute)}.tot b{font-size:40px;font-weight:600;letter-spacing:-.025em;line-height:1.1}
+.zig{font:12.5px var(--mono);color:var(--faint);margin:2px 0 14px}
+.miscbox{padding:6px 18px 18px;overflow:auto}.miscbox p b{display:block}.miscbox p span{font-size:12.5px;color:var(--mute)}
+.padv{font-size:44px;font-weight:600;letter-spacing:-.025em;margin:10px 0 8px;line-height:1.1}.padv small{font-size:18px;color:var(--faint);font-weight:500;margin-right:6px}.padv .ph{color:var(--rule-2)}
+.tender,.cu1{display:grid;grid-template-columns:minmax(0,1fr) 404px;height:100%}
+.tleft{padding:20px 26px;overflow:auto;max-width:580px;width:100%;justify-self:center}
+.due{font-size:78px;font-weight:600;letter-spacing:-.04em;line-height:1.04}.due.done{color:var(--pos)}.due.bad{color:var(--neg)}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.crbox{margin-top:16px}.crbox .btn{margin-top:12px}
+.pays li{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--rule)}
+.pays span b{display:block;font-size:14px}.pays em{font-style:normal;font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.pays li>b{font-variant-numeric:tabular-nums}
+.pays button{width:34px;height:34px;border:0;background:none;border-radius:50%;color:var(--mute);display:grid;place-items:center}
+.chgbox{margin:0 18px 8px;padding:14px;border-radius:16px;background:var(--teal-w)}
+.chgh{display:flex;justify-content:space-between;align-items:baseline;font-weight:500;margin-bottom:10px}.chgh b{font-size:22px}
+.tright>footer{display:flex;gap:10px;padding:14px 18px 18px;border-top:1px solid var(--rule)}.tright>footer .btn.lg{flex:1}
+.rcpt,.cu2,.recv0{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;padding:28px 32px;align-items:start;min-height:100%}
+.slipwrap{position:relative;background:#fff;padding:18px 16px 16px;margin-bottom:10px;filter:drop-shadow(0 12px 16px rgba(0,0,0,.16));width:max-content;max-width:100%}
+.slipwrap::after{content:"";position:absolute;left:0;right:0;top:100%;height:8px;background:linear-gradient(135deg,#fff 50%,transparent 50%) 0 0/12px 8px repeat-x,linear-gradient(225deg,#fff 50%,transparent 50%) 0 0/12px 8px repeat-x}
+.slip{margin:0;font:12.5px/1.45 var(--mono);color:#1b1e23;white-space:pre}
+.slipwrap.sm{margin-top:16px}.slipwrap.sm .slip{font-size:10.5px}
+.did{max-width:540px}.did .mute{margin:6px 0 16px}
+.fx{list-style:none;margin:0;padding:0;border-top:1px solid var(--text)}
+.fx li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:14px}.fx span{color:var(--mute)}.fx b{font-weight:500}
+.inv{width:306px;background:#fff;padding:22px 20px;font:12px/1.55 var(--mono);color:#1b1e23;box-shadow:0 14px 34px -14px rgba(0,0,0,.3),0 0 0 1px var(--rule);transform:rotate(-1.2deg)}
+.inv b{font-weight:600}.inv>b,.inv>span{display:block}.inv hr{border:0;border-top:1px dashed #a3a8b0;margin:10px 0}.inv p{display:flex;justify-content:space-between;gap:10px}
+.recv1{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100%;padding:20px 24px 18px;gap:12px}
+.recv1>header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}.recv1 h2{font-size:25px}
+.tot2{text-align:right}.tot2 span{display:block;font-size:12.5px;color:var(--mute)}.tot2 b{font-size:26px;font-weight:600}
+.raw{display:block;font:11px var(--mono);color:var(--faint)}
+tr.ask td{background:var(--warn-w)}
+.mwarn{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;background:var(--neg-w);font-size:13.5px}.mwarn.ok{background:var(--pos-w)}
+.recv1>footer{display:flex;justify-content:flex-end;gap:10px}
+.refund{display:grid;grid-template-columns:minmax(0,1fr) 404px;height:100%}
+.rlist{padding:20px 24px;overflow:auto}.rlist ul,.ritems{list-style:none;padding:0;margin:14px 0 0}
+.rlist li button,.ritems li button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:12px 14px;margin-bottom:8px;border:1px solid var(--rule);border-radius:14px;background:#fff;text-align:left;color:var(--text)}
+.rlist button.on,.ritems button.on{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.rlist em,.ritems em{display:block;font-style:normal;font-size:12px;color:var(--faint)}
+.ritems button[disabled]{opacity:.45}
+.rright{background:#fff;border-left:1px solid var(--rule);padding:20px 18px;overflow:auto}.rright h3{font-size:15px}
+.pinbox{margin-top:10px}.pinbox p b{display:block}.pinbox p span{font-size:12.5px;color:var(--mute)}
+.dots{display:flex;gap:12px;justify-content:center;margin:14px 0}.dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--text)}.dots i.f{background:var(--text)}
+.cuf{display:flex;justify-content:space-between;align-items:baseline;width:100%;padding:14px 16px;margin-top:10px;border:1px solid var(--rule-2);border-radius:16px;background:#fff;text-align:left;color:var(--text)}
+.cuf.on{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.cuf span{color:var(--mute);font-size:13.5px}.cuf b{font-size:24px;font-variant-numeric:tabular-nums}.cuf i{font-style:normal;color:var(--rule-2)}
+.blind{padding:6px 18px}
+.hid{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+.hid b{color:transparent;background:repeating-linear-gradient(90deg,var(--rule-2) 0 7px,transparent 7px 10px);border-radius:4px;user-select:none}
+.lock{display:grid;place-content:center;justify-items:center;gap:14px;height:100%;padding:24px;text-align:center}.lock h2{font-size:30px}.lock .pad{width:280px}.lock p{max-width:440px}
+.staff{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.staff button{padding:10px 18px;border-radius:14px;border:1px solid var(--rule-2);background:#fff;color:var(--text)}
+.staff button.on{background:var(--text);color:#fff;border-color:var(--text)}.staff b{display:block}.staff span{font-size:12px;opacity:.7}
+
+/* the owner's phone */
+.ostage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:52px;align-items:center;max-width:1260px;margin:0 auto}
+.onote{color:var(--fog);font-size:14px;max-width:310px;justify-self:end}
+.onote .serif{font-size:32px;line-height:1.16;color:var(--snow);margin-bottom:16px;font-weight:400}
+.onote.rt{justify-self:start}.onote.rt>span{color:var(--gold-l);font-size:12.5px;font-weight:500}
+.onote ol{padding-left:18px;margin:10px 0 0;display:grid;gap:10px}
+.dev-phone{width:min(calc(100vw - 40px),408px);height:836px;padding:10px;border-radius:58px;background:linear-gradient(180deg,#22262E,#101318);box-shadow:var(--dev)}
+.p-screen{position:relative;height:100%;border-radius:48px;overflow:hidden;background:var(--paper);color:var(--text);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;color-scheme:light}
+.p-status{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 30px 6px;font-size:13px;font-weight:600}
+.p-status i{width:98px;height:28px;border-radius:14px;background:#0B0D10}.p-status span:last-child{text-align:right;font-weight:500;color:var(--mute)}
+.p-head{padding:10px 22px}.p-head span{font-size:13px;color:var(--mute)}.p-head h1{font-size:36px;line-height:1.05}
+.p-body{overflow-y:auto;padding:6px 16px 22px;display:flex;flex-direction:column;gap:12px}
+.p-body>*{flex:none}
+.p-nav{display:grid;grid-template-columns:repeat(5,1fr);padding:8px 10px 18px;border-top:1px solid var(--rule);background:#FBFAF7}
+.p-nav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:6px 0;font-size:10.5px;font-weight:500;color:var(--faint)}
+.p-nav button.on{color:var(--teal)}
+.p-nav i{position:absolute;top:0;left:54%;min-width:17px;height:17px;border-radius:9px;background:var(--neg);color:#fff;font:600 10.5px/17px var(--sans);padding:0 4px}
+.digest{background:var(--text);color:#F2F0EA;border-radius:22px;padding:18px 18px 14px}
+.digest header{display:flex;justify-content:space-between;font-size:12.5px;color:#A3AAB4;margin-bottom:8px}.digest header b{color:var(--teal-l);font-weight:500}
+.digest p{font:400 18.5px/1.3 var(--serif);padding:7px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.digest footer{font-size:12px;color:#8A919C;margin-top:10px}
+.ocard{background:#fff;border:1px solid var(--rule);border-radius:20px;padding:16px;text-align:left;display:block;width:100%;color:var(--text)}
+.ocard.live{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.bign{display:block;font-size:35px;font-weight:600;letter-spacing:-.025em;line-height:1.1;margin:2px 0}
+.livedot{font-size:11.5px;color:var(--pos);font-weight:500;white-space:nowrap}
+.livedot::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pos);margin-right:5px;animation:blink 1.8s infinite}
+@keyframes blink{50%{opacity:.25}}
+.scorec{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}.scorec b{display:block;font-size:19px}.scorec .mute{font-size:12.5px}
+.ring{color:var(--text);flex:none}.ringt{font:600 30px var(--sans);fill:currentColor}
+.found{font:400 21px/1.25 var(--serif);margin:4px 0 10px}.found b{font-family:var(--sans);font-weight:600}
+.olede{font:italic 400 15.5px/1.4 var(--serif);color:var(--mute);padding:0 4px}
+.find{background:#fff;border:1px solid var(--rule);border-radius:20px;padding:15px 16px}
+.find header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.find h3{font:500 18px/1.22 var(--serif)}.find header b{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.find.neg header b{color:var(--neg)}.find.warn header b{color:var(--warn)}
+.find p{font-size:13px;color:var(--mute);margin:6px 0 12px}
+.otbl{width:100%;border-collapse:collapse;font-size:13px}
+.otbl th{font-size:11.5px;color:var(--mute);font-weight:500;text-align:left;padding:8px 4px;border-bottom:1px solid var(--text)}
+.otbl td{padding:9px 4px;border-bottom:1px solid var(--rule)}.otbl td b{display:block;font-weight:500}
+.otbl em{font-style:normal;color:var(--faint);font-size:11.5px}
+.otbl tfoot td{font-weight:600;border-bottom:3px double var(--text)}
+.negt{color:var(--neg);font-weight:600}
+tr.tap{cursor:pointer}tr.tap:hover td,tr.tap:focus-visible td{background:var(--teal-w)}
+.offh{font-size:22px;line-height:1.2;margin:4px 0 12px;font-weight:400}
+.ocard .btn{margin-top:8px}.ocard.loan .prog{margin:12px 0}
+.stmcard{background:#fff;border:1px solid var(--rule);border-radius:20px;padding:18px 16px 12px}
+.stmcard header h3{font-size:22px;line-height:1.15}.stmcard header span{font-size:12px;color:var(--mute)}
+.stm{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}
+.stm td,.stm th{padding:7px 0;border-bottom:1px solid var(--rule)}
+.stm th{font-size:11.5px;color:var(--mute);font-weight:500;text-align:left}
+.stm .sh td{font-weight:600;padding-top:16px;border-bottom:1px solid var(--text)}
+.stm .ss td{font-weight:600}
+.stm .st td{font-weight:600;border-top:1px solid var(--text);border-bottom:3px double var(--text)}
+.stm em{display:block;font-style:normal;font-size:11.5px;color:var(--faint);font-weight:400}
+.stmcard footer{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--pos);margin-top:12px}.stmcard footer.bad{color:var(--neg)}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--rule);border-radius:18px;padding:14px 16px;color:var(--text)}
+.mrow b{display:block;font-weight:500}.mrow em{font-style:normal;font-size:12.5px;color:var(--mute)}.mrow[disabled]{opacity:.62}
+.tagn{font-style:normal;font-size:11px;font-weight:600;background:var(--gold);color:#fff;border-radius:7px;padding:2px 8px;white-space:nowrap}
+.sheet-bg{position:absolute;inset:0;background:rgba(10,12,15,.45);animation:fade .2s}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--paper);border-radius:28px 28px 0 0;animation:up .32s cubic-bezier(.2,.8,.2,1)}
+.sheet>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px 8px}.sheet h3{font-size:23px;line-height:1.15}
+.sheet>header button{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:rgba(19,22,26,.08);display:grid;place-items:center;color:var(--text)}
+.sheet-b{overflow-y:auto;padding:4px 20px 28px}.sheet-b .btn{margin-top:14px}
+.scoretop{display:flex;gap:16px;align-items:center;margin-bottom:8px}
+.part{padding:10px 0;border-bottom:1px solid var(--rule)}.part header{display:flex;justify-content:space-between;font-size:14px}.part span{color:var(--mute);font-variant-numeric:tabular-nums}.part em{font-style:normal;font-size:12.5px;color:var(--mute)}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:none;padding:14px 0;color:var(--text)}
+.tog b{display:block;font-weight:500}.tog em{font-style:normal;font-size:12.5px;color:var(--mute)}
+.sw{flex:none;width:50px;height:30px;border-radius:15px;background:var(--rule-2);position:relative}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.on{background:var(--teal)}.sw.on::after{transform:translateX(20px)}
+
+/* the analyst */
+.desk{max-width:1260px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(350px,1fr);background:var(--paper);color:var(--text);border-radius:26px;overflow:hidden;box-shadow:var(--dev);height:860px;color-scheme:light}
+.an{overflow-y:auto;padding:28px 28px 34px}
+.an-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.an-h h1{font-size:44px;line-height:1}.an-h p{color:var(--mute);font-size:13.5px;margin-top:8px}.an-x{display:flex;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:22px 0;border-block:1px solid var(--text)}
+.kpi{padding:14px 14px 14px 0;border-right:1px solid var(--rule)}.kpi+.kpi{padding-left:16px}.kpi:last-child{border-right:0}
+.kpi>span{display:block;font-size:12.5px;color:var(--mute)}.kpi b{display:block;font-size:31px;font-weight:600;letter-spacing:-.025em;margin:2px 0;line-height:1.15}
+.kpi em{display:block;font-style:normal;font-size:12px;color:var(--mute)}.kpi em.pos{color:var(--pos)}.kpi em.neg{color:var(--neg)}
+.brief{margin:0 0 24px;max-width:66ch}.brief h3,.exports h3{font:500 12.5px var(--sans);color:var(--mute);margin-bottom:8px}
+.brief p{font-size:19.5px;line-height:1.42;margin-bottom:8px;font-weight:400}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ccard{background:#fff;border:1px solid var(--rule);border-radius:18px;padding:16px 16px 14px;min-width:0}.ccard.wide{grid-column:1/-1}
+.ccard>header{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}.ccard h3{font-size:15px;font-weight:600}.ccard header p{font-size:12.5px;color:var(--mute)}
+.cc-a{display:flex;gap:6px;flex:none}
+.icb{width:36px;height:36px;border-radius:10px;border:1px solid var(--rule);background:#fff;display:grid;place-items:center;color:var(--mute)}.icb.on{background:var(--text);color:#fff;border-color:var(--text)}
+svg.chart{display:block;width:100%;height:auto}
+.chart .grid{stroke:#ECE9E1;stroke-width:1}.chart .base{stroke:#C9C4B8;stroke-width:1}
+.chart .ax{font:11px var(--sans);fill:#8A8F97;font-variant-numeric:tabular-nums}.chart .dl{font:600 11.5px var(--sans);fill:var(--text)}
+.chart .bar{fill:var(--c1)}.chart .bar.part{opacity:.42}.chart .bar.ctx{fill:#C6CAD0}
+.chart .hit{fill:transparent;outline:none}.chart .hit:hover,.chart .hit:focus-visible{fill:rgba(19,22,26,.055)}
+.hbars{display:grid;gap:10px}
+.hb{display:grid;grid-template-columns:118px minmax(0,1fr) 52px 38px;align-items:center;gap:10px;font-size:13px;border-radius:6px}
+.hb .trk{height:14px}.hb .trk i{display:block;height:100%;background:var(--c1);border-radius:0 4px 4px 0;min-width:2px}
+.hb b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.hb em{font-style:normal;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.segbar{display:flex;gap:2px;height:28px;margin-top:6px}
+.segbar i{display:flex;align-items:center;padding-left:8px;border-radius:4px;font:600 12px var(--sans);color:#fff;min-width:3px}
+.s-usd{background:var(--c1)}.s-zig{background:var(--c2)}.s-eco{background:var(--c3)}.s-card{background:var(--c4)}.s-credit{background:var(--c5)}.s-ctx{background:#C6CAD0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;padding:0;margin:12px 0 0;font-size:12.5px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.exports{margin-top:26px}.xgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.xrow{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:1px solid var(--rule);border-radius:14px;background:#fff;color:var(--text)}
+.xrow b{display:block;font-size:14px;font-weight:500}.xrow em{font-style:normal;font-size:12px;color:var(--mute)}.xrow:hover{border-color:var(--teal)}.xrow .ic{color:var(--teal)}
+.chat{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;background:#fff;border-left:1px solid var(--rule);min-height:0}
+.chat>header{padding:24px 20px 12px;border-bottom:1px solid var(--rule)}.chat h2{font-size:28px;line-height:1.1}
+.status{font-size:12px;color:var(--mute)}.status::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:1px}
+.status.on{color:var(--teal)}.status.on::before{background:var(--teal)}
+.log{overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px}.log>*{flex:none}
+.msg{max-width:94%}
+.msg.u{align-self:flex-end;background:var(--text);color:#fff;border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:14px}
+.msg.a{align-self:flex-start}.msg.a>p{font:400 17.5px/1.42 var(--serif);white-space:pre-wrap}.msg.a>p.sm{font:12.5px var(--sans)}
+.src{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--mute);margin-bottom:3px}
+.msg .tblwrap{margin-top:10px;border:1px solid var(--rule);border-radius:12px}.msg .tbl tr:last-child td{border-bottom:0}
+.msg-a{display:flex;gap:16px;margin-top:6px}
+.lnk{display:inline-flex;gap:5px;align-items:center;border:0;background:none;padding:6px 0;font-size:12.5px;font-weight:500;color:var(--teal)}
+.think::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.sugg{display:flex;gap:8px;overflow-x:auto;padding:10px 18px;scrollbar-width:none}.sugg .chipb{height:36px;font-size:13px}
+.askrow{display:flex;gap:8px;padding:4px 18px 8px}.askrow input{flex:1;border-radius:999px;padding:0 18px;min-width:0}
+.send{flex:none;width:50px;height:50px;border-radius:50%;border:0;background:var(--teal);color:#fff;display:grid;place-items:center}.send[disabled]{opacity:.4}
+.fine{font-size:11.5px;color:var(--faint);padding:0 20px 16px}
+
+/* the network */
+.net{max-width:1260px;margin:0 auto;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.net-h{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;padding:4px 4px 12px}
+.net-h h1{font-size:clamp(32px,4.2vw,50px);line-height:1.04;max-width:17ch;font-weight:400}
+.net-h p{color:var(--fog);max-width:54ch;margin-top:12px}
+.net-k{display:flex;gap:30px;list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--fog)}
+.net-k b{display:block;font-size:27px;font-weight:600;color:var(--snow);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.net-k .gold{color:var(--gold-l)}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.022));border:1px solid var(--hair);border-radius:22px;padding:20px 20px 18px;min-width:0}
+.panel>header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.panel h2{font:500 23px/1.15 var(--serif)}.panel header p{font-size:13px;color:var(--fog);margin-top:3px}
+.bus{grid-column:1/-1}.map{grid-column:span 7}.loop{grid-column:span 5}.model{grid-column:1/-1}
+.track{position:relative;height:2px;background:var(--hair-2);border-radius:1px}
+.track i{position:absolute;top:-4px;left:0;width:10px;height:10px;border-radius:50%;background:var(--teal-l);box-shadow:0 0 0 5px rgba(85,189,203,.18),0 0 26px 5px rgba(85,189,203,.65);opacity:0}
+.bus.go .track i{animation:ride 2.5s cubic-bezier(.35,0,.25,1) forwards}
+@keyframes ride{0%{left:0;opacity:1}92%{opacity:1}100%{left:calc(100% - 10px);opacity:0}}
+.stops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr))}
+.stops li{position:relative;padding:16px 10px 6px 12px;border-left:1px solid var(--hair);min-height:96px}
+.stops li::before{content:"";position:absolute;left:-4px;top:-4.5px;width:7px;height:7px;border-radius:50%;background:var(--teal-l)}
+.stops span{display:block;font-size:12px;color:var(--teal-l);font-weight:500}.stops b{display:block;font-size:13px;font-weight:500;line-height:1.3;margin-top:3px}
+.bus.go .stops li{animation:lit .8s both;animation-delay:calc(var(--i)*.28s + .15s)}
+@keyframes lit{0%{opacity:.12}40%{opacity:1;background:rgba(85,189,203,.17)}100%{opacity:1;background:transparent}}
+.busj{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;margin-top:18px;padding-top:16px;border-top:1px solid var(--hair)}
+.busj h3{font:500 12.5px var(--sans);color:var(--fog);margin-bottom:6px}
+.busk{list-style:none;margin:14px 0 0;padding:0;font-size:12.5px;color:var(--fog)}.busk li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--hair)}.busk b{font:500 12px var(--mono);color:var(--teal-l)}
+.feed{width:100%;border-collapse:collapse;font-size:12.5px}
+.feed td{padding:5px 10px 5px 0;border-bottom:1px solid var(--hair);white-space:nowrap}.feed td:nth-child(3){white-space:normal}
+.feed .dim{color:var(--dim);font-size:11.5px}.feed .fpr{color:var(--teal-l);text-align:right;font-size:11.5px;padding-right:0}.feed b{font-weight:500}.feed .r{text-align:right;font-variant-numeric:tabular-nums}
+.feed tr.new td{animation:rowin 1s}@keyframes rowin{from{background:rgba(85,189,203,.3)}}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center}
+.mapwrap svg{width:100%;height:auto;display:block}
+.mgrid{stroke:var(--hair);stroke-width:1}.cbd{fill:var(--fog)}
+.mlab{font:10.5px var(--sans);fill:var(--dim)}.mlab.on{fill:var(--gold-l);font-weight:600}
+.bub{fill:rgba(85,189,203,.2);stroke:var(--teal-l);stroke-width:1.2;outline:none}.bub:hover,.bub:focus-visible{fill:rgba(85,189,203,.5)}
+.gv{fill:none;stroke:var(--gold-l);stroke-width:1.5}
+.gv.pulse{animation:pulse 1.4s ease-out 2;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{from{transform:scale(1);opacity:1}to{transform:scale(2.3);opacity:0}}
+.mapk{list-style:none;margin:0;padding:0;display:grid;gap:14px;font-size:12px;color:var(--fog)}
+.mapk b{display:block;font-size:20px;font-weight:600;color:var(--snow);font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--dim);margin-top:12px;max-width:80ch}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;padding:10px 0;position:relative}
+.steps i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--hair-2);display:grid;place-items:center;color:#06242A}
+.steps li.done i{background:var(--teal-l);border-color:var(--teal-l)}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:11.5px;top:37px;bottom:-7px;width:1px;background:var(--hair-2)}
+.steps b{display:block;font-weight:500;font-size:14px}.steps span{font-size:12.5px;color:var(--fog)}
+.mtbl{width:100%;border-collapse:collapse;font-size:13.5px;min-width:620px}
+.mtbl th{text-align:left;font-size:12px;font-weight:500;color:var(--fog);padding:8px 14px 8px 0;border-bottom:1px solid var(--hair-2)}
+.mtbl td{padding:11px 14px 11px 0;border-bottom:1px solid var(--hair);color:var(--fog)}.mtbl td b{color:var(--snow);font-weight:500}.mtbl td:nth-child(3){color:var(--snow)}
+.rel{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:7px;border:1px solid var(--gold);color:var(--gold-l)}
+
+/* guided demo, toast, overlay, tooltip */
+.demobar{position:sticky;bottom:14px;z-index:30;max-width:1000px;margin:28px auto 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;padding:16px 18px 19px 24px;border-radius:22px;background:rgba(16,19,24,.93);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--hair-2);box-shadow:0 26px 70px -20px #000;overflow:hidden}
+.demo-n{text-align:center}.demo-n b{display:block;font:500 36px/1 var(--serif);color:var(--gold-l)}.demo-n span{font-size:11.5px;color:var(--dim)}
+.demobar p{font-size:20.5px;line-height:1.3;font-weight:400}
+.demo-a{display:flex;gap:8px}
+.demo-p{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--hair)}.demo-p i{display:block;height:100%;background:var(--teal-l)}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:60;max-width:min(92vw,580px);padding:12px 18px;border-radius:14px;background:var(--snow);color:var(--ink);font-size:14px;font-weight:500;box-shadow:0 16px 44px -10px rgba(0,0,0,.75);animation:tin .3s cubic-bezier(.2,.8,.2,1)}
+.toast.warn{background:#F6E2B4}
+@keyframes tin{from{opacity:0;transform:translate(-50%,-12px)}}
+.over{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(6,8,10,.68);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .2s}
+.over-c{width:min(100%,580px);max-height:86vh;overflow:auto;background:var(--paper);color:var(--text);border-radius:26px;padding:28px;color-scheme:light}
+.over-c h3{font-size:28px;margin-bottom:10px}.over-c p{margin-bottom:12px}
+.bar{height:6px;border-radius:3px;background:var(--rule);overflow:hidden;margin:18px 0 8px}
+.bar i{display:block;height:100%;background:var(--teal);transform-origin:left;animation:fill 1.8s cubic-bezier(.3,0,.2,1) both}
+@keyframes fill{from{transform:scaleX(0)}}
+.big-ok{display:flex;gap:8px;align-items:center;font-weight:600;color:var(--pos)}
+.over-f{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap}
+.exp{max-height:320px;overflow:auto;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:12px;font:11.5px/1.5 var(--mono);white-space:pre;margin:0}
+#tip{position:fixed;z-index:80;pointer-events:none;padding:7px 11px;border-radius:10px;background:var(--ink);color:var(--snow);font-size:12px;box-shadow:0 10px 28px -6px rgba(0,0,0,.7);border:1px solid var(--hair-2);max-width:270px}
+#tip b{display:block;font-size:14px;font-weight:600}#tip span{color:var(--fog)}
+.spot{animation:spot 1.5s ease-out 2}
+@keyframes spot{0%{box-shadow:0 0 0 0 rgba(85,189,203,.8)}100%{box-shadow:0 0 0 24px rgba(85,189,203,0)}}
+
+@media (max-width:1120px){
+  .ostage{grid-template-columns:minmax(0,1fr);justify-items:center}.onote{display:none}
+  .desk{grid-template-columns:minmax(0,1fr);height:auto}.an{overflow:visible}.chat{border-left:0;border-top:1px solid var(--rule);height:640px}
+  .map,.loop{grid-column:1/-1}.stops{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:16px}
+}
+@media (max-width:880px){
+  #app{padding:0 12px 110px}.tag,.proto{display:none}.tape-h span{display:none}.mast{gap:12px}.views button{padding:0 13px}
+  .t-screen{height:auto;min-height:620px;grid-template-rows:auto minmax(0,1fr)}.t-bar{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}.t-meta{display:none}.t-shop span{display:none}
+  .t-body{grid-template-columns:minmax(0,1fr)}.rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--rule)}.rail button{min-width:70px}.rail .grow{display:none}
+  .sell,.tender,.cu1,.refund{grid-template-columns:minmax(0,1fr);height:auto}.prod{padding:12px 0 0 12px}.tiles{max-height:430px}
+  .basket,.tright,.rright{border-left:0;border-top:1px solid var(--rule)}
+  .rcpt,.cu2,.recv0{grid-template-columns:minmax(0,1fr);gap:22px;padding:18px}.recv1{height:auto;padding:16px 12px}
+  .due{font-size:56px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(2){border-right:0}.kpi:nth-child(3){padding-left:0;border-top:1px solid var(--rule)}.kpi:nth-child(4){border-top:1px solid var(--rule)}
+  .charts,.xgrid{grid-template-columns:minmax(0,1fr)}.an{padding:20px 16px 26px}.an-h h1{font-size:36px}
+  .busj,.mapwrap{grid-template-columns:minmax(0,1fr)}.mapk{grid-template-columns:repeat(2,minmax(0,1fr))}.stops{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .demobar{grid-template-columns:minmax(0,1fr)}.demo-n{display:none}.demobar p{font-size:17px}.demo-a{justify-content:flex-end}
+  .hb{grid-template-columns:92px minmax(0,1fr) 48px 34px}.net-k{gap:20px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="tip" hidden></div>
+<script>
+'use strict';
+/* ============================================================
+   PAYBUS ENGINE: one record, everything else is a reading of it.
+   Every action is an entry. Every entry carries a balanced journal.
+   ============================================================ */
+const RATE = 26.8, FLOAT_USD = 20, FLOAT_ZIG = 200, SCALE = 1.9, FEE = 15, START = -14;
+const SHOP = { name: "Mai Rudo's Tuckshop", place: 'Glen View 3, Harare', till: 'Till 1', wholesaler: 'Kubatana Cash & Carry' };
+const STAFF = {
+  rudo: { name: 'Rudo', role: 'Owner', pin: '1234' },
+  taf: { name: 'Tafadzwa', role: 'Cashier', pin: '1111' },
+  chipo: { name: 'Chipo', role: 'Cashier', pin: '2222' }
+};
+const ACC = {
+  1000: 'Cash in drawer, USD', 1010: 'Cash in drawer, ZiG', 1020: 'EcoCash wallet', 1030: 'Card settlements receivable',
+  1040: 'Cash in safe', 1050: 'Bank account', 1200: 'Inventory',
+  2000: 'Customer change credit', 2100: 'Supplier stock credit',
+  3000: "Owner's capital", 3100: 'Drawings',
+  4000: 'Sales', 5000: 'Cost of sales', 5100: 'Waste and breakage', 5200: 'Cash shortages',
+  6000: 'Rent', 6100: 'Wages', 6200: 'Transport', 6300: 'Electricity', 6400: 'Finance cost'
+};
+const CASHACC = [1000, 1010, 1020, 1040, 1050];
+const TACC = { usd: 1000, zig: 1010, eco: 1020, card: 1030, credit: 2000 };
+const TNAME = { usd: 'USD cash', zig: 'ZiG cash', eco: 'EcoCash', card: 'Swipe, ZiG', credit: 'Shop credit' };
+const CATS = { GRO: 'Groceries', BAK: 'Bakery', DAI: 'Dairy and eggs', BEV: 'Drinks', SNK: 'Snacks', HOU: 'Household', PER: 'Personal care', AIR: 'Airtime' };
+const PHONES = ['0772 555 014', '0773 555 120', '0712 555 733', '0719 555 208', '0778 555 461'];
+// id, name, category, shelf price, cost, units a day, pack size, words the analyst listens for
+const CATALOG = [
+  ['oil', 'Pure Drop cooking oil 2L', 'GRO', 3.50, 3.10, 3.2, 12, 'oil cooking'],
+  ['meal', 'Red Seal roller meal 10kg', 'GRO', 6.50, 5.60, 4, 10, 'meal mealie roller'],
+  ['sugar', 'Huletts brown sugar 2kg', 'GRO', 2.80, 2.30, 4.5, 10, 'sugar'],
+  ['rice', 'Mahatma rice 2kg', 'GRO', 3.20, 2.65, 2.5, 10, 'rice'],
+  ['flour', 'Gloria flour 2kg', 'GRO', 2.60, 2.15, 2, 10, 'flour'],
+  ['salt', 'Table salt 1kg', 'GRO', 0.60, 0.40, 2, 20, 'salt'],
+  ['kap', 'Kapenta 100g', 'GRO', 1.20, 0.90, 2.5, 20, 'kapenta matemba'],
+  ['soup', 'Royco usavi mix', 'GRO', 0.50, 0.35, 5, 24, 'royco usavi'],
+  ['tea', 'Tanganda tea 100s', 'GRO', 2.20, 1.80, 1.5, 12, 'tea tanganda'],
+  ['jam', 'Sun jam 500g', 'GRO', 2.40, 1.95, 0, 12, 'jam'],
+  ['bread', 'Proton white loaf', 'BAK', 1.00, 0.85, 26, 30, 'bread loaf loaves'],
+  ['buns', 'Buns, 6 pack', 'BAK', 1.00, 0.80, 5, 12, 'buns'],
+  ['milk', 'Chimombe milk 500ml', 'DAI', 0.90, 0.72, 8, 20, 'milk chimombe'],
+  ['marg', 'Stork margarine 250g', 'DAI', 1.60, 1.30, 2, 12, 'margarine stork'],
+  ['eggs', 'Eggs, each', 'DAI', 0.20, 0.15, 30, 30, 'eggs egg'],
+  ['mazoe', 'Mazoe orange crush 2L', 'BEV', 3.90, 3.20, 3, 12, 'mazoe'],
+  ['coke', 'Coca-Cola 500ml', 'BEV', 1.00, 0.78, 14, 24, 'coke coca-cola cola'],
+  ['maheu', 'Pfuko maheu 500ml', 'BEV', 0.60, 0.45, 9, 24, 'maheu pfuko'],
+  ['casc', 'Cascade juice 500ml', 'BEV', 0.70, 0.52, 6, 24, 'cascade juice'],
+  ['water', 'Bottled water 500ml', 'BEV', 0.50, 0.30, 7, 24, 'water'],
+  ['zap', 'Zapnax 50g', 'SNK', 0.50, 0.36, 10, 24, 'zapnax'],
+  ['jig', 'Jiggies 20g', 'SNK', 0.25, 0.17, 14, 48, 'jiggies'],
+  ['mapu', 'Maputi', 'SNK', 0.25, 0.15, 8, 50, 'maputi'],
+  ['bisc', 'Lobels biscuits', 'SNK', 1.00, 0.78, 4, 24, 'biscuits lobels'],
+  ['sweet', 'Sweets, each', 'SNK', 0.05, 0.03, 20, 100, 'sweets sweet'],
+  ['soap', 'Sunlight soap bar', 'HOU', 1.30, 1.02, 3, 24, 'sunlight'],
+  ['boom', 'Boom washing paste 500g', 'HOU', 1.50, 1.20, 2, 12, 'boom'],
+  ['match', 'Lion matches', 'HOU', 0.10, 0.06, 8, 100, 'matches'],
+  ['cand', 'Candles, 6 pack', 'HOU', 1.20, 0.92, 3, 20, 'candles candle'],
+  ['para', 'Paraffin 750ml', 'HOU', 1.50, 1.25, 2, 12, 'paraffin'],
+  ['vas', 'Vaseline 100ml', 'PER', 1.80, 1.42, 1.2, 12, 'vaseline'],
+  ['colg', 'Colgate 100ml', 'PER', 2.00, 1.60, 1.2, 12, 'colgate toothpaste'],
+  ['geisha', 'Geisha soap', 'PER', 0.90, 0.70, 0, 24, 'geisha'],
+  ['air', 'Econet airtime $1', 'AIR', 1.00, 0.93, 18, 100, 'airtime econet']
+];
+
+const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let RND = mulberry(20261118);
+const ts = (day, min) => Date.UTC(2026, 10, 18 + day, 0, 0) + Math.round(min) * 60000;
+const minOfDay = ms => { const d = new Date(ms); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dayName = day => DOW[new Date(ts(day, 0)).getUTCDay()];
+const dateShort = day => { const d = new Date(ts(day, 0)); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
+const dateLong = day => dayName(day).slice(0, 3) + ' ' + dateShort(day) + ' ' + new Date(ts(day, 0)).getUTCFullYear();
+const timeStr = ms => { const d = new Date(ms); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+const dowF = day => { const w = new Date(ts(day, 0)).getUTCDay(); return w === 5 || w === 6 ? 1.25 : w === 0 ? 0.8 : 1; };
+
+let S;
+function fp(e) { // chained fingerprint (the real product uses SHA-256; this is a short stand-in)
+  const s = e.prev + '|' + e.n + '|' + e.type + '|' + e.ts + '|' + e.who + '|' + e.lines.join(';');
+  let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+function verifyChain() {
+  let prev = '00000000';
+  for (const e of S.entries) { if (e.prev !== prev || fp(e) !== e.h) return { ok: false, at: e.n, n: S.entries.length }; prev = e.h; }
+  return { ok: true, n: S.entries.length };
+}
+function aggOf(day) { return S.agg[day] || (S.agg[day] = { sales: 0, cogs: 0, n: 0, units: 0, tender: { usd: 0, zig: 0, eco: 0, card: 0, credit: 0 }, hours: {}, exp: 0, who: null }); }
+function post(type, who, memo, lines, meta, when) {
+  let dr = 0, cr = 0; const L = [];
+  for (const [a, d, c] of lines) { const D = r2(d || 0), C = r2(c || 0); if (!D && !C) continue; L.push([a, D, C]); dr = r2(dr + D); cr = r2(cr + C); }
+  if (Math.abs(dr - cr) > 0.005) throw new Error('Unbalanced ' + type + ': ' + dr + ' vs ' + cr);
+  for (const [a, D, C] of L) S.bal[a] = r2((S.bal[a] || 0) + D - C);
+  const prev = S.entries.length ? S.entries[S.entries.length - 1].h : '00000000';
+  const e = { n: S.entries.length + 1, ts: when, day: S.day, type, who, memo, lines: L, meta: meta || {}, prev, amt: dr };
+  e.h = fp(e); S.entries.push(e); if (!S.online) S.unsynced++;
+  return e;
+}
+function payLines(total) { // pay a supplier from EcoCash, then bank, then the safe
+  const out = []; let left = total;
+  for (const a of [1020, 1050, 1040]) {
+    if (left <= 0) break;
+    const x = r2(Math.min(a === 1040 ? left : Math.max(0, S.bal[a] || 0), left));
+    if (x > 0) { out.push([a, 0, x]); left = r2(left - x); }
+  }
+  return out;
+}
+function sale(items, tenders, chg, who, when) {
+  const total = r2(items.reduce((s, i) => s + i.qty * i.price, 0));
+  const lines = []; let paid = 0;
+  for (const t of tenders) { paid = r2(paid + t.usd); lines.push([TACC[t.m], t.usd, 0]); }
+  const change = r2(paid - total);
+  if (change < -0.004) throw new Error('Underpaid sale');
+  lines.push([4000, 0, total]);
+  const toCredit = change > 0 && chg && chg.phone;
+  if (change > 0) lines.push([toCredit ? 2000 : 1000, 0, change]);
+  let cogs = 0; const its = [];
+  for (const i of items) {
+    const p = S.P[i.id]; const c = r2(p.avg * i.qty); cogs = r2(cogs + c);
+    p.qty -= i.qty; p.sold[S.day] = (p.sold[S.day] || 0) + i.qty; p.lastSold = S.day;
+    its.push({ id: i.id, name: p.name, qty: i.qty, price: i.price, cost: c });
+  }
+  lines.push([5000, cogs, 0], [1200, 0, cogs]);
+  const a = aggOf(S.day);
+  for (const t of tenders) {
+    a.tender[t.m] = r2(a.tender[t.m] + t.usd);
+    if (t.m === 'zig') S.zig = r2(S.zig + t.zig);
+    if (t.m === 'credit') S.credits[t.phone] = r2((S.credits[t.phone] || 0) - t.usd);
+  }
+  if (change > 0) a.tender.usd = r2(a.tender.usd - change);
+  if (toCredit) S.credits[chg.phone] = r2((S.credits[chg.phone] || 0) + change);
+  a.sales = r2(a.sales + total); a.cogs = r2(a.cogs + cogs); a.n++; a.units += items.reduce((s, i) => s + i.qty, 0);
+  const hr = new Date(when).getUTCHours(); a.hours[hr] = r2((a.hours[hr] || 0) + total);
+  const no = 'S-' + (++S.saleNo);
+  const e = post('sale', who, no, lines, { no, items: its, tenders, change, chg: toCredit ? { phone: chg.phone, bal: S.credits[chg.phone] } : null, total, cogs }, when);
+  S.lastSale = e; return e;
+}
+function receive(items, pay, who, memo, when) {
+  let tot = 0; const its = [];
+  for (const i of items) {
+    const p = S.P[i.id]; const v = r2(i.qty * i.cost); tot = r2(tot + v);
+    const q0 = Math.max(p.qty, 0); p.avg = (q0 * p.avg + i.qty * i.cost) / (q0 + i.qty); p.qty += i.qty;
+    if (Math.abs(i.cost - p.cost) > 0.001) { p.prevCost = p.cost; p.cost = i.cost; }
+    its.push({ id: i.id, name: p.name, qty: i.qty, cost: i.cost, v });
+  }
+  const cr = pay === 'credit' ? [[2100, 0, tot]] : payLines(tot);
+  return post('receive', who, memo, [[1200, tot, 0], ...cr], { items: its, total: tot, pay }, when);
+}
+function expense(acct, amt, memo, who, when) { aggOf(S.day).exp++; return post('expense', who, memo, [[acct, amt, 0], [1040, 0, amt]], { acct, amt }, when); }
+function drawings(amt, when) { return post('drawings', 'rudo', 'Owner drawings', [[3100, amt, 0], [1040, 0, amt]], { amt }, when); }
+function waste(id, qty, who, memo, when) {
+  const p = S.P[id]; const v = r2(p.avg * qty); p.qty -= qty;
+  return post('waste', who, memo, [[5100, v, 0], [1200, 0, v]], { id, name: p.name, qty, v }, when);
+}
+function settleCards(when) { const x = S.bal[1030] || 0; if (x > 0) post('settle', 'bank', 'Card settlement received', [[1050, x, 0], [1030, 0, x]], { amt: x }, when); }
+function reprice(id, price, who, when) { const p = S.P[id]; const from = p.price; p.price = price; return post('price', who, p.name + ' repriced', [], { id, name: p.name, from, to: price }, when); }
+function refund(saleEntry, idx, who, sup, when) {
+  const it = saleEntry.meta.items[idx]; const p = S.P[it.id]; const cost = r2(it.cost / it.qty);
+  p.qty += 1; p.sold[S.day] = (p.sold[S.day] || 0) - 1;
+  const a = aggOf(S.day); a.sales = r2(a.sales - it.price); a.cogs = r2(a.cogs - cost); a.tender.usd = r2(a.tender.usd - it.price);
+  const key = saleEntry.meta.no + ':' + idx; S.refunded[key] = (S.refunded[key] || 0) + 1;
+  return post('refund', who, 'Refund on ' + saleEntry.meta.no, [[4000, it.price, 0], [1000, 0, it.price], [1200, cost, 0], [5000, 0, cost]], { ref: saleEntry.meta.no, name: it.name, price: it.price, sup }, when);
+}
+function openDay(who, when) { S.shift = { who, at: when }; aggOf(S.day).who = who; return post('open', who, 'Day opened', [], { floatU: S.bal[1000] || 0, floatZ: S.zig }, when); }
+function cashup(cu, cz, who, when) {
+  const expU = S.bal[1000] || 0, expZ = S.zig;
+  const vU = r2(cu - expU), vZ = r2(cz - expZ), vZu = r2(vZ / RATE);
+  const lines = [];
+  if (vU < 0) lines.push([5200, -vU, 0], [1000, 0, -vU]); else if (vU > 0) lines.push([1000, vU, 0], [5200, 0, vU]);
+  if (vZu < 0) lines.push([5200, -vZu, 0], [1010, 0, -vZu]); else if (vZu > 0) lines.push([1010, vZu, 0], [5200, 0, vZu]);
+  const a = aggOf(S.day);
+  const rep = { day: S.day, who, expU, cu, vU, expZ, cz, vZ, v: r2(vU + vZu), sales: a.sales, cogs: a.cogs, n: a.n, tender: Object.assign({}, a.tender), repaid: 0, at: when };
+  post('cashup', who, 'Blind cash-up', lines, rep, when);
+  const dropU = Math.max(0, r2((S.bal[1000] || 0) - FLOAT_USD));
+  const keepZ = Math.min(cz, FLOAT_ZIG), dropZu = Math.max(0, r2((S.bal[1010] || 0) - r2(keepZ / RATE)));
+  if (dropU + dropZu > 0) post('drop', who, 'Drawer to safe', [[1040, r2(dropU + dropZu), 0], [1000, 0, dropU], [1010, 0, dropZu]], { dropU, dropZ: r2(cz - keepZ) }, when + 60000);
+  S.zig = keepZ;
+  if (S.loan && S.loan.out > 0) {
+    const amt = Math.min(S.loan.out, r2(a.sales * S.loan.rate));
+    S.loan.out = r2(S.loan.out - amt); S.loan.paid.push({ day: S.day, amt }); rep.repaid = amt;
+    post('repay', 'auto', 'Stock credit repaid from takings', [[2100, amt, 0], [1040, 0, amt]], { amt, left: S.loan.out }, when + 120000);
+  }
+  S.cashups.push(rep); S.shift = null; a.closed = true;
+  return rep;
+}
+function genSales(day, factor, m0, m1, who, rnd) {
+  const tok = [];
+  for (const id of S.order) {
+    const p = S.P[id]; if (!p.w) continue;
+    const jitter = 0.75 + 0.5 * rnd();
+    let u = p.fixed ? Math.round(p.fixed * factor) : Math.round(p.w * SCALE * dowF(day) * factor * jitter);
+    u = Math.min(u, Math.max(0, Math.floor(p.qty)));
+    for (let i = 0; i < u; i++) tok.push(id);
+  }
+  for (let i = tok.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = tok[i]; tok[i] = tok[j]; tok[j] = t; }
+  const baskets = []; for (let i = 0; i < tok.length;) { const k = 1 + Math.floor(rnd() * 5); baskets.push(tok.slice(i, i + k)); i += k; }
+  baskets.forEach((b, i) => {
+    const m = {}; b.forEach(id => m[id] = (m[id] || 0) + 1);
+    const items = Object.keys(m).map(id => ({ id, qty: m[id], price: S.P[id].price }));
+    const total = r2(items.reduce((s, x) => s + x.qty * x.price, 0));
+    const when = ts(day, m0 + (m1 - m0) * (i + rnd() * 0.8) / baskets.length);
+    const r = rnd(); let tenders = [{ m: 'usd', usd: total }], chg = null;
+    if (r >= 0.58 && r < 0.65) { const up = Math.ceil(total); if (up - total > 0.004) { tenders = [{ m: 'usd', usd: up }]; chg = { phone: PHONES[Math.floor(rnd() * PHONES.length)] }; } }
+    else if (r >= 0.65 && r < 0.68) { const ph = PHONES.find(x => (S.credits[x] || 0) >= 0.5); if (ph) { const c = r2(Math.min(S.credits[ph], total)); tenders = [{ m: 'credit', usd: c, phone: ph }]; if (total - c > 0.004) tenders.push({ m: 'usd', usd: r2(total - c) }); } }
+    else if (r >= 0.68 && r < 0.79) tenders = [{ m: 'zig', usd: total, zig: r2(total * RATE) }];
+    else if (r >= 0.79 && r < 0.93) tenders = [{ m: 'eco', usd: total }];
+    else if (r >= 0.93) tenders = [{ m: 'card', usd: total, zig: r2(total * RATE) }];
+    sale(items, tenders, chg, who, when);
+  });
+}
+function seed() {
+  RND = mulberry(20261118);
+  S = { entries: [], bal: {}, P: {}, order: [], zig: FLOAT_ZIG, credits: {}, day: START, agg: {}, cashups: [], loan: null, refunded: {},
+    consent: { wholesaler: true, panel: true, lender: false }, shift: null, short: 0, unsynced: 0, online: true, clock: 0, saleNo: 1000, lastSale: null, repriced: 0, markdown: false, toName: 0 };
+  const seq = {};
+  CATALOG.forEach(([id, name, cat, price, cost, w, pack, kw], i) => {
+    seq[cat] = (seq[cat] || 0) + 1;
+    S.P[id] = { id, name, cat, price, cost, prevCost: cost, avg: cost, w, pack, kw: kw.split(' '), sold: {}, lastSold: null,
+      code: cat + '-' + String(seq[cat]).padStart(4, '0'), barcode: '600' + String(1042000 + i * 7919).padStart(10, '0'),
+      qty: w ? Math.ceil(w * SCALE * 4.2 / pack) * pack : 0 };
+    S.order.push(id);
+  });
+  S.P.oil.qty = 92; S.P.oil.noRestock = true; S.P.oil.fixed = 6; S.P.geisha.qty = 22; S.P.jam.qty = 14;
+  const inv = r2(S.order.reduce((s, id) => s + S.P[id].qty * S.P[id].cost, 0));
+  const zu = r2(FLOAT_ZIG / RATE);
+  post('opening', 'rudo', 'Opening balances', [[1200, inv, 0], [1040, 250, 0], [1000, FLOAT_USD, 0], [1010, zu, 0], [1020, 40, 0], [1050, 100, 0], [3000, 0, r2(inv + 250 + FLOAT_USD + zu + 140)]], {}, ts(START, 6 * 60));
+  const EXP = { '-14': [[6000, 120, 'Shop rent']], '-11': [[6300, 10, 'ZESA token']], '-7': [[6100, 60, 'Wages, Tafadzwa and Chipo']], '-4': [[6300, 10, 'ZESA token']], '-1': [[6100, 60, 'Wages, Tafadzwa and Chipo']] };
+  const DRAW = { '-10': 150, '-6': 150, '-2': 120 };
+  const SHORTS = { '-13': 3.2, '-12': 0.1, '-9': 5.4, '-8': -0.2, '-7': 2.1, '-5': 6.8, '-4': 0.05, '-3': 3.9, '-1': 4.75 };
+  const WASTE = { '-13': ['bread', 3, 'Stale loaves'], '-9': ['eggs', 6, 'Broken eggs'], '-6': ['bread', 2, 'Stale loaves'], '-3': ['milk', 2, 'Sour milk'], '-1': ['eggs', 4, 'Broken eggs'] };
+  for (let d = START; d < 0; d++) {
+    S.day = d; const rnd = RND;
+    settleCards(ts(d, 6 * 60 + 5));
+    if ((d + 11) % 3 === 0) {
+      const items = [];
+      for (const id of S.order) { const p = S.P[id]; if (!p.w || p.noRestock) continue; const u = p.w * SCALE; if (p.qty < u * 4) items.push({ id, qty: Math.ceil((u * 7 - p.qty) / p.pack) * p.pack, cost: p.cost }); }
+      if (items.length) { receive(items, 'cash', 'rudo', SHOP.wholesaler + ' delivery', ts(d, 6 * 60 + 20)); expense(6200, 6, 'Delivery transport', 'rudo', ts(d, 6 * 60 + 25)); }
+    }
+    const who = d % 2 === 0 ? 'chipo' : 'taf';
+    openDay(who, ts(d, 6 * 60 + 55));
+    (EXP[d] || []).forEach(([a, amt, memo]) => expense(a, amt, memo, 'rudo', ts(d, 9 * 60)));
+    genSales(d, 1, 7 * 60, 18 * 60 + 25, who, rnd);
+    if (WASTE[d]) waste(WASTE[d][0], WASTE[d][1], who, WASTE[d][2], ts(d, 18 * 60 + 28));
+    const short = SHORTS[d] || 0;
+    cashup(r2((S.bal[1000] || 0) - short), S.zig, who, ts(d, 18 * 60 + 35));
+    if (DRAW[d]) drawings(DRAW[d], ts(d, 18 * 60 + 50));
+  }
+  S.day = 0; settleCards(ts(0, 6 * 60 + 5)); openDay('taf', ts(0, 6 * 60 + 55));
+  genSales(0, 0.36, 7 * 60, 11 * 60 + 38, 'taf', RND);
+  S.clock = ts(0, 11 * 60 + 42); S.short = 6.5; S.unsynced = 0;
+}
+function tick() { S.clock += 60000 * (1 + Math.floor(RND() * 2)); return S.clock; }
+function nextDay() { S.day++; S.short = 0; settleCards(ts(S.day, 6 * 60 + 5)); openDay('taf', ts(S.day, 6 * 60 + 55)); S.clock = ts(S.day, 7 * 60 + 5); }
+function fastForward() { // trade the rest of the day, close it blind, repay stock credit, open tomorrow
+  if (!S.shift) nextDay();
+  const d = S.day, m = minOfDay(S.clock), who = S.shift.who;
+  const factor = Math.max(0.05, (18 * 60 + 25 - m) / (11.4 * 60));
+  genSales(d, Math.min(1, factor), m + 2, 18 * 60 + 25, who, RND);
+  const rep = cashup(r2((S.bal[1000] || 0) - S.short), S.zig, who, ts(d, 18 * 60 + 35));
+  nextDay(); return rep;
+}
+/* ============================================================
+   READINGS OF THE RECORD: stock cover, findings, score, order,
+   stock credit, statements, digest. Every figure is computed.
+   ============================================================ */
+const money = x => (x < 0 ? '-' : '') + '$' + Math.abs(x).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const money0 = x => (x < 0 ? '-' : '') + '$' + Math.round(Math.abs(x)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const acct = x => { const s = Math.abs(x).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); return x < -0.004 ? '(' + s + ')' : Math.abs(x) < 0.005 ? '–' : s; };
+const pct = (x, d) => (x * 100).toFixed(d == null ? 1 : d) + '%';
+const closedDays = n => { const out = []; for (let d = S.day - n; d < S.day; d++) if (S.agg[d]) out.push(d); return out; };
+const sumSales = days => r2(days.reduce((s, d) => s + (S.agg[d] ? S.agg[d].sales : 0), 0));
+const sumCogs = days => r2(days.reduce((s, d) => s + (S.agg[d] ? S.agg[d].cogs : 0), 0));
+function avgU(p, n) { n = n || 7; const ds = closedDays(n); if (!ds.length) return 0; return ds.reduce((s, d) => s + (p.sold[d] || 0), 0) / ds.length; }
+function cover(p) { const a = avgU(p); return a > 0 ? Math.max(p.qty, 0) / a : Infinity; }
+const gmOf = p => p.price > 0 ? (p.price - p.cost) / p.price : 0;
+const targetPrice = p => Math.ceil(r2(p.cost / 0.85) * 20 - 0.0001) / 20;
+const stockValue = () => r2(S.order.reduce((s, id) => s + Math.max(S.P[id].qty, 0) * S.P[id].avg, 0));
+const prods = () => S.order.map(id => S.P[id]).filter(p => !p.misc);
+function runsOut(p) { const c = cover(p); if (c === Infinity) return ''; const d = Math.floor(c); return d <= 0 ? 'today' : 'on ' + dayName(S.day + d); }
+function deadStock() { return prods().filter(p => p.qty > 0 && (p.lastSold == null || S.day - p.lastSold >= 14)); }
+function cashierStats(n) {
+  const out = {}; S.cashups.slice(-(n || 7)).forEach(c => { const o = out[c.who] || (out[c.who] = { who: c.who, shifts: 0, shortShifts: 0, v: 0 }); o.shifts++; if (c.v < -0.5) o.shortShifts++; o.v = r2(o.v + c.v); });
+  return Object.values(out).sort((a, b) => a.v - b.v);
+}
+function findings() {
+  const out = [];
+  cashierStats(7).forEach(c => { if (c.v < -3) out.push({ k: 'cash', tone: 'neg', money: -c.v, title: STAFF[c.who].name + "'s tills were short " + money(-c.v) + ' this week', detail: c.shortShifts + ' of ' + c.shifts + ' shifts came up short. Every count was blind.', act: 'See the shifts', a: 'oSheet', v: 'shifts' }); });
+  prods().filter(p => avgU(p) >= 2 && cover(p) < 1.6).map(p => ({ p, m: r2(avgU(p) * (p.price - p.cost) * 7) })).sort((a, b) => cover(a.p) - cover(b.p)).slice(0, 2)
+    .forEach(({ p, m }) => out.push({ k: 'stock', tone: 'warn', money: m, title: p.name + ' runs out ' + runsOut(p), detail: Math.max(0, Math.round(p.qty)) + ' left, selling ' + avgU(p).toFixed(1) + ' a day. ' + money(m) + ' of weekly profit depends on it.', act: 'Open the order', a: 'oTab', v: 'restock' }));
+  const dead = deadStock(); const dv = r2(dead.reduce((s, p) => s + p.qty * p.avg, 0));
+  if (dv > 1) out.push({ k: 'dead', tone: 'warn', money: dv, title: money(dv) + ' of stock has not sold in 14 days', detail: dead.map(p => p.name).join(', ') + (S.markdown ? '. Marked down 20%.' : '. Money sitting on the shelf.'), act: S.markdown ? null : 'Mark down 20%', a: 'markdown' });
+  prods().filter(p => avgU(p) > 0 && p.cost > p.prevCost + 0.001 && gmOf(p) < 0.08).forEach(p => { const tp = targetPrice(p); out.push({ k: 'margin', tone: 'neg', money: r2(avgU(p) * 7 * (tp - p.price)), title: p.name + ' now earns ' + pct(gmOf(p)) + ' margin', detail: 'Cost rose from ' + money(p.prevCost) + ' to ' + money(p.cost) + ' and the shelf price stayed at ' + money(p.price) + '.', act: 'Reprice to ' + money(tp), a: 'repriceTo', v: p.id }); });
+  const cl = r2(-(S.bal[2000] || 0));
+  if (cl > 5) out.push({ k: 'credit', tone: 'info', money: cl, title: 'Customers hold ' + money(cl) + ' in change credit', detail: Object.values(S.credits).filter(x => x > 0.004).length + ' phone numbers. It is a liability on your balance sheet until they spend it.', act: null });
+  return out.sort((a, b) => b.money - a.money).slice(0, 6);
+}
+function score() {
+  const ds = closedDays(14), sales = sumSales(ds), gp = sales - sumCogs(ds);
+  const traded = ds.filter(d => S.agg[d].sales > 0).length;
+  const short = S.cashups.slice(-14).reduce((s, c) => s + (c.v < 0 ? -c.v : 0), 0);
+  const sp = sales ? short / sales : 0;
+  const movers = prods().filter(p => p.w).sort((a, b) => avgU(b) - avgU(a)).slice(0, 12);
+  const avail = movers.length ? movers.filter(p => cover(p) >= 1.5).length / movers.length : 0;
+  const gm = sales ? gp / sales : 0;
+  const exp = ds.reduce((s, d) => s + (S.agg[d].exp || 0), 0);
+  const cu = ds.length ? S.cashups.slice(-ds.length).length / ds.length : 0;
+  const parts = [
+    { label: 'Trading consistency', pts: Math.round(25 * traded / 14), max: 25, why: traded + ' of the last 14 days traded' },
+    { label: 'Cash accuracy', pts: Math.round(20 * Math.max(0, 1 - sp / 0.01)), max: 20, why: 'Shortages are ' + pct(sp, 2) + ' of sales' },
+    { label: 'Stock availability', pts: Math.round(20 * avail), max: 20, why: Math.round(avail * 12) + ' of 12 fast movers in stock' },
+    { label: 'Margin health', pts: Math.round(15 * Math.min(1, gm / 0.2)), max: 15, why: 'Gross margin ' + pct(gm) },
+    { label: 'Record keeping', pts: Math.round(10 * Math.min(1, cu) + 10 * Math.min(1, exp / 4)), max: 20, why: 'Every day closed blind, ' + exp + ' expenses captured' }
+  ];
+  const total = parts.reduce((s, p) => s + p.pts, 0);
+  return { total, parts, band: total >= 80 ? 'Strong' : total >= 65 ? 'Good' : 'Building' };
+}
+function suggestedOrder() {
+  const lines = prods().filter(p => p.w && avgU(p) > 0 && cover(p) < 2.5).map(p => {
+    const a = avgU(p), qty = Math.max(p.pack, Math.ceil((a * 5 - Math.max(p.qty, 0)) / p.pack) * p.pack);
+    return { id: p.id, name: p.name, qty, cost: p.cost, v: r2(qty * p.cost), cover: cover(p), left: Math.max(0, Math.round(p.qty)) };
+  }).sort((x, y) => x.cover - y.cover);
+  return { lines, total: r2(lines.reduce((s, l) => s + l.v, 0)) };
+}
+function creditOffer() {
+  const sc = score(), wk = sumSales(closedDays(7)), limit = Math.round(0.35 * wk / 10) * 10, ord = suggestedOrder();
+  let reason = '';
+  if (!S.consent.wholesaler) reason = 'Sharing with wholesalers is off, so no one can see your record to offer credit.';
+  else if (S.loan && S.loan.out > 0) reason = 'Finish repaying the current stock credit first.';
+  else if (sc.total < 60) reason = 'Stock credit opens at a score of 60.';
+  else if (!ord.lines.length) reason = 'Nothing needs ordering right now.';
+  const amount = Math.min(ord.total, limit);
+  return { ok: !reason, reason, limit, amount, fee: r2(amount * 0.03), rate: 0.10, score: sc.total, order: ord };
+}
+function takeStockCredit(when) {
+  const o = creditOffer(); if (!o.ok) return null;
+  receive(o.order.lines.map(l => ({ id: l.id, qty: l.qty, cost: l.cost })), 'credit', 'rudo', SHOP.wholesaler + ', stock on credit', when);
+  const extra = r2(o.order.total - o.amount);
+  if (extra > 0) post('pay', 'rudo', 'Balance of order paid', [[2100, extra, 0], ...payLines(extra)], { amt: extra }, when + 30000);
+  post('fee', 'rudo', 'Stock credit fee, 3%', [[6400, o.fee, 0], [2100, 0, o.fee]], { amt: o.fee }, when + 60000);
+  S.loan = { principal: r2(o.amount + o.fee), out: r2(o.amount + o.fee), rate: o.rate, day: S.day, paid: [], order: o.order.total };
+  return S.loan;
+}
+function payOrderNow(when) {
+  const ord = suggestedOrder(); if (!ord.lines.length) return null;
+  return receive(ord.lines.map(l => ({ id: l.id, qty: l.qty, cost: l.cost })), 'cash', 'rudo', SHOP.wholesaler + ' delivery', when);
+}
+function statements() {
+  const b = a => S.bal[a] || 0;
+  const sales = -b(4000), cogs = b(5000), gp = r2(sales - cogs);
+  const exps = [5100, 5200, 6000, 6100, 6200, 6300, 6400].map(a => ({ a, v: b(a) })).filter(x => Math.abs(x.v) > 0.004);
+  const opex = r2(exps.reduce((s, x) => s + x.v, 0)), np = r2(gp - opex);
+  const is = [{ t: 'row', label: 'Sales', v: sales, a: 4000 }, { t: 'row', label: 'Cost of sales', v: -cogs, a: 5000 }, { t: 'sub', label: 'Gross profit', v: gp, note: sales ? pct(gp / sales) + ' of sales' : '' }, { t: 'h', label: 'Operating expenses' }]
+    .concat(exps.map(x => ({ t: 'row', label: ACC[x.a], v: -x.v, a: x.a })), [{ t: 'sub', label: 'Total operating expenses', v: -opex }, { t: 'total', label: 'Profit for the period', v: np }]);
+  const assets = [1000, 1010, 1020, 1050, 1040, 1030, 1200].map(a => ({ a, v: b(a) }));
+  const ta = r2(assets.reduce((s, x) => s + x.v, 0));
+  const liabs = [2000, 2100].map(a => ({ a, v: -b(a) })), tl = r2(liabs.reduce((s, x) => s + x.v, 0));
+  const cap = -b(3000), drw = -b(3100), te = r2(cap + drw + np);
+  const bs = [{ t: 'h', label: 'Assets' }].concat(assets.map(x => ({ t: 'row', label: ACC[x.a], v: x.v, a: x.a })), [{ t: 'total', label: 'Total assets', v: ta }, { t: 'h', label: 'Liabilities' }], liabs.map(x => ({ t: 'row', label: ACC[x.a], v: x.v, a: x.a })),
+    [{ t: 'sub', label: 'Total liabilities', v: tl }, { t: 'h', label: 'Equity' }, { t: 'row', label: ACC[3000], v: cap, a: 3000 }, { t: 'row', label: ACC[3100], v: drw, a: 3100 }, { t: 'row', label: 'Profit for the period', v: np }, { t: 'sub', label: 'Total equity', v: te }, { t: 'total', label: 'Total equity and liabilities', v: r2(tl + te) }]);
+  const bk = { cust: 0, sup: 0, exp: 0, short: 0, draw: 0, open: 0 };
+  for (const e of S.entries) {
+    let net = 0; for (const [a, D, C] of e.lines) if (CASHACC.indexOf(a) >= 0) net += D - C;
+    if (!net) continue;
+    if (e.type === 'sale' || e.type === 'refund' || e.type === 'settle') bk.cust += net;
+    else if (e.type === 'receive' || e.type === 'repay' || e.type === 'pay') bk.sup += net;
+    else if (e.type === 'expense') bk.exp += net; else if (e.type === 'cashup') bk.short += net;
+    else if (e.type === 'drawings') bk.draw += net; else if (e.type === 'opening') bk.open += net;
+  }
+  const ops = r2(bk.cust + bk.sup + bk.exp + bk.short), closing = r2(CASHACC.reduce((s, a) => s + b(a), 0));
+  const cf = [{ t: 'h', label: 'Operating activities' }, { t: 'row', label: 'Cash received from customers', v: r2(bk.cust) }, { t: 'row', label: 'Cash paid to suppliers', v: r2(bk.sup) }, { t: 'row', label: 'Cash paid for expenses', v: r2(bk.exp) }, { t: 'row', label: 'Cash shortages', v: r2(bk.short) },
+    { t: 'sub', label: 'Net cash from operating activities', v: ops }, { t: 'h', label: 'Financing activities' }, { t: 'row', label: 'Owner drawings', v: r2(bk.draw) }, { t: 'sub', label: 'Net change in cash', v: r2(ops + bk.draw) },
+    { t: 'row', label: 'Cash at start of period', v: r2(bk.open) }, { t: 'total', label: 'Cash at end of period', v: r2(bk.open + ops + bk.draw) }];
+  const tb = Object.keys(ACC).map(Number).filter(a => Math.abs(b(a)) > 0.004).map(a => ({ a, label: ACC[a], dr: b(a) > 0 ? b(a) : 0, cr: b(a) < 0 ? -b(a) : 0 }));
+  const tdr = r2(tb.reduce((s, x) => s + x.dr, 0)), tcr = r2(tb.reduce((s, x) => s + x.cr, 0));
+  return { is, bs, cf, tb, tdr, tcr, sales, cogs, gp, opex, np, ta, tl, te, closing, cfClose: r2(bk.open + ops + bk.draw),
+    balanced: Math.abs(ta - (tl + te)) < 0.01 && Math.abs(tdr - tcr) < 0.01, period: dateShort(START) + ' to ' + dateShort(S.day) + ' 2026', asAt: dateShort(S.day) + ' 2026' };
+}
+function digest() {
+  const rep = S.cashups[S.cashups.length - 1]; if (!rep) return null;
+  const d = rep.day, prev = S.agg[d - 7], lines = [];
+  let l1 = 'Took ' + money0(rep.sales) + ' on ' + dayName(d);
+  if (prev && prev.sales) { const ch = rep.sales / prev.sales - 1; l1 += ', ' + (ch >= 0 ? 'up ' : 'down ') + Math.abs(ch * 100).toFixed(0) + '% on last ' + dayName(d); }
+  lines.push(l1 + '.');
+  lines.push(rep.v < -0.5 ? STAFF[rep.who].name + "'s till was short " + money(-rep.v) + '.' : rep.v > 0.5 ? STAFF[rep.who].name + "'s till was over by " + money(rep.v) + '.' : STAFF[rep.who].name + "'s till balanced.");
+  const low = prods().filter(p => avgU(p) >= 2).sort((a, b) => cover(a) - cover(b))[0];
+  if (low && cover(low) < 4) lines.push(low.name + ' runs out ' + runsOut(low) + '.');
+  const dv = r2(deadStock().reduce((s, p) => s + p.qty * p.avg, 0));
+  if (dv > 1) lines.push(money0(dv) + " of stock hasn't moved in 14 days.");
+  if (rep.repaid > 0) lines.push('Repaid ' + money(rep.repaid) + ' to ' + SHOP.wholesaler + '. ' + money(S.loan.out) + ' left.');
+  else lines.push('Gross profit ' + money0(rep.sales - rep.cogs) + ', ' + pct((rep.sales - rep.cogs) / (rep.sales || 1), 0) + ' of sales.');
+  return { day: d, title: dayName(d), lines, at: '18:40' };
+}
+function savings() {
+  const short = r2(S.cashups.slice(-14).reduce((s, c) => s + (c.v < 0 ? -c.v : 0), 0));
+  const dv = r2(deadStock().reduce((s, p) => s + p.qty * p.avg, 0));
+  const items = [{ label: 'Till shortages caught by blind counts', v: short }, { label: 'Dead stock flagged', v: dv }];
+  if (S.repriced) items.push({ label: 'Margin protected by repricing, per month', v: r2(S.repriced * 4.3) });
+  return { items, found: r2(items.reduce((s, i) => s + i.v, 0)), fee: FEE };
+}
+function profitByProduct(n) {
+  const ds = closedDays(n || 7);
+  return prods().map(p => { const u = ds.reduce((s, d) => s + (p.sold[d] || 0), 0); return { p, u, rev: r2(u * p.price), gp: r2(u * (p.price - p.avg)) }; }).filter(x => x.u > 0).sort((a, b) => b.gp - a.gp);
+}
+function profitByCat(n) {
+  const m = {}; profitByProduct(n || 14).forEach(x => { const c = m[x.p.cat] || (m[x.p.cat] = { cat: x.p.cat, name: CATS[x.p.cat], rev: 0, gp: 0 }); c.rev = r2(c.rev + x.rev); c.gp = r2(c.gp + x.gp); });
+  return Object.values(m).sort((a, b) => b.gp - a.gp);
+}
+function tenderMix(n) {
+  const t = { usd: 0, zig: 0, eco: 0, card: 0, credit: 0 };
+  closedDays(n || 14).concat([S.day]).forEach(d => { const a = S.agg[d]; if (a) for (const k in t) t[k] = r2(t[k] + a.tender[k]); });
+  return t;
+}
+function hourly() {
+  const ds = closedDays(7), out = [];
+  for (let h = 7; h <= 18; h++) out.push({ h, avg: r2(ds.reduce((s, d) => s + (S.agg[d].hours[h] || 0), 0) / (ds.length || 1)), today: (S.agg[S.day] && S.agg[S.day].hours[h]) || 0 });
+  return out;
+}
+/* ============================================================
+   UI CORE: state, render loop, actions, small shared pieces
+   ============================================================ */
+const root = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const U = {
+  view: 'till', enter: true, toast: null, f: { chgPhone: PHONES[0], crPhone: PHONES[4] }, pad: '', over: null, spot: null, scroll: null,
+  t: { screen: 'sell', cat: 'ALL', basket: [], rows: [], m: 'usd', chg: 'credit', receipt: null, misc: false, lock: null,
+    recv: { stage: 0, ok: {}, reprice: false, n: 20411, learned: false, last: null }, refund: { n: null, idx: null, pin: '' }, cu: { field: 'usd', usd: '', zig: '', rep: null } },
+  o: { tab: 'today', books: 'is', sheet: null },
+  a: { msgs: [], busy: false, tbl: {}, focus: false },
+  n: { prod: 'oil', fresh: false },
+  demo: { i: -1 }
+};
+const A = {};
+const VIEWS = {};
+const ICONS = {
+  sell: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  receive: '<path d="M12 3v10m0 0l-4-4m4 4l4-4"/><path d="M4 14v5a1 1 0 001 1h14a1 1 0 001-1v-5"/>',
+  refund: '<path d="M4 9h11a5 5 0 010 10H9"/><path d="M8 5L4 9l4 4"/>',
+  cashup: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
+  tabs: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/>',
+  lost: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M10.5 18h3"/>',
+  lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/>',
+  send: '<path d="M5 12h13M12 5l7 7-7 7"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  down: '<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
+  today: '<path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/>',
+  inbox: '<path d="M4 13l2.5-8h11L20 13v6a1 1 0 01-1 1H5a1 1 0 01-1-1z"/><path d="M4 13h5a3 3 0 006 0h5"/>',
+  restock: '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>',
+  books: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+  play: '<path d="M8 5l11 7-11 7z"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', chev: '<path d="M9 6l6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', table: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M3 15h18M10 5v14"/>',
+  chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-7"/>', fwd: '<path d="M5 5l8 7-8 7zM13 5l8 7-8 7z"/>'
+};
+const ic = (n, s) => '<svg class="ic" width="' + (s || 20) + '" height="' + (s || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>';
+const num = (v, k, f) => '<span class="cnt" data-n="' + v + '" data-k="' + k + '" data-f="' + (f || 'usd') + '">' + fmtN(v, f || 'usd') + '</span>';
+function fmtN(v, f) { return f === 'usd' ? money(v) : f === 'usd0' ? money0(v) : f === 'int' ? Math.round(v).toLocaleString('en-US') : String(v); }
+const NUMS = {};
+function toast(t, kind) { const tok = Date.now() + Math.random(); U.toast = { t, kind: kind || 'ok', tok }; setTimeout(() => { if (U.toast && U.toast.tok === tok) { U.toast = null; render(); } }, 3200); }
+function padHtml(act, extra) {
+  return '<div class="pad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', extra || '.', '0', 'del'].map(k => '<button data-a="' + act + '" data-v="' + k + '"' + (k === 'del' ? ' aria-label="Delete"' : '') + '>' + (k === 'del' ? '⌫' : k) + '</button>').join('') + '</div>';
+}
+function padEdit(buf, k, max) { if (k === 'del') return buf.slice(0, -1); if (k === '.' && buf.indexOf('.') >= 0) return buf; if (buf.indexOf('.') >= 0 && buf.split('.')[1].length >= 2) return buf; if (buf.length >= (max || 8)) return buf; return buf + k; }
+function seg(act, cur, opts) { return '<div class="seg" role="tablist">' + opts.map(([v, l]) => '<button role="tab" aria-selected="' + (v === cur) + '" class="' + (v === cur ? 'on' : '') + '" data-a="' + act + '" data-v="' + v + '">' + l + '</button>').join('') + '</div>'; }
+function entryLabel(e) {
+  const m = e.meta;
+  switch (e.type) {
+    case 'sale': return ['Sale', m.no, money(m.total)];
+    case 'refund': return ['Refund', m.ref, money(m.price)];
+    case 'receive': return ['Stock in', m.items.length + ' lines', money(m.total)];
+    case 'expense': return ['Expense', e.memo, money(m.amt)];
+    case 'cashup': return ['Cash-up', m.v < -0.004 ? 'short ' + money(-m.v) : m.v > 0.004 ? 'over ' + money(m.v) : 'balanced', money(m.sales)];
+    case 'drop': return ['To safe', '', money(e.amt)];
+    case 'repay': return ['Repayment', 'stock credit', money(m.amt)];
+    case 'fee': return ['Fee', 'stock credit', money(m.amt)];
+    case 'pay': return ['Supplier paid', '', money(m.amt)];
+    case 'settle': return ['Card settled', '', money(m.amt)];
+    case 'drawings': return ['Drawings', '', money(m.amt)];
+    case 'waste': return ['Waste', m.name, money(m.v)];
+    case 'price': return ['Price', m.name, money(m.from) + ' to ' + money(m.to)];
+    case 'open': return ['Day opened', '', ''];
+    case 'opening': return ['Opening', 'balances', money(e.amt)];
+    default: return [e.type.charAt(0).toUpperCase() + e.type.slice(1), e.memo || '', e.amt ? money(e.amt) : ''];
+  }
+}
+const whoName = w => STAFF[w] ? STAFF[w].name : w === 'auto' ? 'Paybus' : w === 'bank' ? 'Bank' : w;
+function journalHtml(e) {
+  if (!e.lines.length) return '<p class="mute sm">An event with no money movement. It is still on the record, with a name and a time.</p>';
+  return '<table class="jr"><thead><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr></thead><tbody>' + e.lines.map(([a, D, C]) => '<tr><td><span class="code">' + a + '</span>' + esc(ACC[a]) + '</td><td class="r">' + (D ? D.toFixed(2) : '') + '</td><td class="r">' + (C ? C.toFixed(2) : '') + '</td></tr>').join('') +
+    '</tbody><tfoot><tr><td>Debits equal credits</td><td class="r">' + e.amt.toFixed(2) + '</td><td class="r">' + e.amt.toFixed(2) + '</td></tr></tfoot></table>';
+}
+function masthead() {
+  const views = [['till', 'Till'], ['owner', 'Owner'], ['analyst', 'Analyst'], ['network', 'Network']];
+  return '<header class="mast"><div class="brand"><span class="wm">Paybus</span><span class="tag">The ledger of the informal economy</span></div>' +
+    '<nav class="views" aria-label="Views">' + views.map(([v, l]) => '<button class="' + (U.view === v ? 'on' : '') + '" data-a="view" data-v="' + v + '"' + (U.view === v ? ' aria-current="page"' : '') + '>' + l + '</button>').join('') + '</nav>' +
+    '<div class="mast-r"><span class="proto">Prototype on demo data</span><button class="btn pri sm" data-a="demoStart">' + ic('play', 14) + (U.demo.i >= 0 ? 'Restart demo' : 'Guided demo') + '</button></div></header>';
+}
+let lastTapeN = 0;
+function tape() {
+  const n = S.entries.length, items = S.entries.slice(-9).reverse();
+  const html = items.map(e => { const l = entryLabel(e); return '<span class="tp' + (e.n > lastTapeN && lastTapeN ? ' new' : '') + '"><i>#' + e.n + '</i><b>' + esc(l[0]) + '</b>' + (l[2] ? '<u>' + esc(l[2]) + '</u>' : '') + '<em>' + esc(whoName(e.who)) + '</em><code>' + e.h + '</code></span>'; }).join('');
+  lastTapeN = n;
+  return '<div class="tape" aria-label="Latest entries on the record"><div class="tape-h"><b>The record</b><span>' + num(n, 'recN', 'int') + ' entries</span><span class="okdot">chain verified</span><span class="okdot">debits = credits</span></div><div class="tape-run">' + html + '</div></div>';
+}
+function toastHtml() { return U.toast ? '<div class="toast ' + U.toast.kind + '" role="status">' + esc(U.toast.t) + '</div>' : ''; }
+function render() {
+  const keep = {}; document.querySelectorAll('[data-keep]').forEach(el => keep[el.dataset.keep] = el.scrollTop);
+  root.innerHTML = masthead() + tape() + '<main class="stage v-' + U.view + (U.enter ? ' enter' : '') + '" id="stage">' + VIEWS[U.view]() + '</main>' + demoBar() + toastHtml() + overlayHtml();
+  U.enter = false;
+  document.querySelectorAll('[data-keep]').forEach(el => { if (keep[el.dataset.keep] != null) el.scrollTop = keep[el.dataset.keep]; });
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.cnt').forEach(el => {
+    const k = el.dataset.k, v = parseFloat(el.dataset.n), f = el.dataset.f, p = NUMS[k]; NUMS[k] = v;
+    if (p == null || p === v || reduce) return;
+    const t0 = performance.now(), dur = 520;
+    (function step(t) { const q = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - q, 3); el.textContent = fmtN(p + (v - p) * e, f); if (q < 1 && el.isConnected) requestAnimationFrame(step); else if (el.isConnected) el.textContent = fmtN(v, f); })(t0);
+  });
+  const log = document.getElementById('chatlog'); if (log && U.a.toEnd) { log.scrollTop = log.scrollHeight; U.a.toEnd = false; }
+  if (U.a.focus) { const i = document.getElementById('chatq'); if (i) i.focus(); U.a.focus = false; }
+  if (U.spot) { const el = document.querySelector(U.spot); if (el) el.classList.add('spot'); }
+  if (U.scroll) { const el = document.querySelector(U.scroll); U.scroll = null; if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
+  const fn = A[el.dataset.a]; if (!fn) return;
+  if (fn(el.dataset.v, el) !== false) render();
+});
+document.addEventListener('input', e => { if (e.target.id) U.f[e.target.id] = e.target.value; });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chatq') { e.preventDefault(); A.ask(); render(); } if (e.key === 'Escape' && U.over) { U.over = null; render(); } });
+const tipEl = document.getElementById('tip');
+function showTip(el, x, y) {
+  const parts = (el.dataset.tip || '').split('|'); tipEl.textContent = '';
+  const b = document.createElement('b'); b.textContent = parts[0]; tipEl.appendChild(b);
+  if (parts[1]) { const s = document.createElement('span'); s.textContent = parts[1]; tipEl.appendChild(s); }
+  tipEl.hidden = false; const r = tipEl.getBoundingClientRect();
+  tipEl.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, x - r.width / 2)) + 'px'; tipEl.style.top = Math.max(8, y - r.height - 14) + 'px';
+}
+document.addEventListener('pointermove', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el, e.clientX, e.clientY); else tipEl.hidden = true; });
+document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) { const r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top); } });
+document.addEventListener('focusout', () => { tipEl.hidden = true; });
+A.view = v => { if (U.view !== v) { U.view = v; U.enter = true; U.spot = null; try { history.replaceState(null, '', '#' + v); } catch (err) { /* hash is a convenience only */ } window.scrollTo(0, 0); } };
+function overlayHtml() {
+  const o = U.over; if (!o) return '';
+  let body = '';
+  if (o.k === 'restore') {
+    const v = o.stage ? verifyChain() : null;
+    body = '<h3 class="serif">Lost or stolen tablet</h3>' + (o.stage === 0
+      ? '<p>A new tablet has just been signed in by Rudo. The record is being rebuilt from the cloud copy, entry by entry, and every fingerprint is re-checked.</p><div class="bar"><i></i></div><p class="mute sm">Rebuilding ' + S.entries.length.toLocaleString('en-US') + ' entries</p>'
+      : '<p class="big-ok">' + ic('check', 22) + ' Shop restored on the new tablet</p><ul class="ticks"><li>' + v.n.toLocaleString('en-US') + ' entries rebuilt in order</li><li>Every fingerprint matched, so nothing was altered</li><li>Stock, cash and books recomputed to the same figures</li><li>The old tablet is locked out and can no longer write to the record</li></ul><div class="over-f"><button class="btn pri" data-a="closeOver">Carry on trading</button></div>');
+  } else if (o.k === 'export') {
+    body = '<h3 class="serif">' + esc(o.name) + '</h3><p class="mute sm">Saving files is only available on the published page. Copy the contents here instead.</p><pre class="exp" id="exptext">' + esc(o.text.slice(0, 6000)) + (o.text.length > 6000 ? '\n…' : '') + '</pre><div class="over-f"><button class="btn ghost" data-a="closeOver">Close</button><button class="btn pri" data-a="copyExport">' + ic('copy', 16) + 'Copy all</button></div>';
+  }
+  return '<div class="over" data-a="overBg"><div class="over-c" role="dialog" aria-modal="true">' + body + '</div></div>';
+}
+A.closeOver = () => { U.over = null; };
+A.overBg = (v, el) => { return false; };
+A.copyExport = () => { const t = U.over && U.over.text; if (!t) return false; copyText(t); return true; };
+function copyText(t) {
+  try { navigator.clipboard.writeText(t).then(() => { toast('Copied'); render(); }, () => { toast('Copy was blocked. Select the text and copy it by hand.', 'warn'); render(); }); }
+  catch (err) { toast('Copy was blocked. Select the text and copy it by hand.', 'warn'); }
+}
+/* ============================================================
+   THE TILL: landscape tablet. One job per screen.
+   ============================================================ */
+const basketTotal = () => r2(U.t.basket.reduce((s, b) => s + b.qty * b.price, 0));
+const paidSoFar = () => r2(U.t.rows.reduce((s, r) => s + r.usd, 0));
+const TILL_CAP = {
+  sell: 'Tap products to build a sale. Stock, price and days of cover come from the record, so the tile already knows what is running low.',
+  tender: 'One sale, as many payment methods as it takes. Each one keeps its own currency and the rate stamped at that moment.',
+  receipt: 'What the Bluetooth printer produces. The same entry has already updated stock, cash, the books and the proof of turnover.',
+  receive: 'Photograph the supplier invoice. Lines are matched, coded and costed, and a cost rise is caught before it eats the margin.',
+  refund: 'A refund needs a supervisor PIN and is written as a reversing entry. Nothing on the record is ever edited or deleted.',
+  cashup: 'The count is blind. The cashier enters what is in the drawer before the till reveals what it expected.',
+  lock: 'A four digit PIN, because nobody types a password two hundred times a day. Every entry carries the name behind the PIN.',
+  open: 'Yesterday is closed and cannot be changed. Opening the day starts a new shift on the same record.'
+};
+function slip(lines) { return '<pre class="slip">' + lines.map(esc).join('\n') + '</pre>'; }
+const W = 34, lr = (a, b) => (a.length + b.length >= W ? a.slice(0, W - b.length - 1) + ' ' : a.padEnd(W - b.length)) + b, ctr = s => ' '.repeat(Math.max(0, Math.floor((W - s.length) / 2))) + s, rule = '-'.repeat(W);
+function saleSlip(e) {
+  const m = e.meta, L = [ctr(SHOP.name.toUpperCase()), ctr(SHOP.place), '', lr(dateLong(e.day), timeStr(e.ts)), lr('Cashier ' + whoName(e.who), m.no), rule];
+  m.items.forEach(i => { L.push(i.name.slice(0, W)); L.push(lr('  ' + i.qty + ' x ' + i.price.toFixed(2), (i.qty * i.price).toFixed(2))); });
+  L.push(rule, lr('TOTAL USD', m.total.toFixed(2)), '');
+  m.tenders.forEach(t => { L.push(lr(TNAME[t.m], t.usd.toFixed(2))); if (t.zig) L.push('  ZiG ' + t.zig.toFixed(2) + ' at ' + RATE.toFixed(2)); if (t.phone) L.push('  from ' + t.phone); });
+  if (m.change > 0) { L.push(lr(m.chg ? 'Change as shop credit' : 'Change, USD cash', m.change.toFixed(2))); if (m.chg) L.push('  to ' + m.chg.phone, '  balance now ' + m.chg.bal.toFixed(2)); }
+  L.push(rule, 'Rate 1 USD = ' + RATE.toFixed(2) + ' ZiG, shop rate', 'Record #' + e.n + '  ' + e.h, '', ctr('Presumptive mode'), ctr('Not a fiscal tax invoice'), ctr('Tatenda. Thank you.'));
+  return slip(L);
+}
+function shiftSlip(r) {
+  const L = [ctr('SHIFT REPORT'), ctr(SHOP.name), '', lr(dateLong(r.day), timeStr(r.at)), lr('Cashier', whoName(r.who)), rule, lr('Sales', r.sales.toFixed(2)), lr('Number of sales', String(r.n)), ''];
+  Object.keys(r.tender).forEach(k => { if (Math.abs(r.tender[k]) > 0.004) L.push(lr('  ' + TNAME[k], r.tender[k].toFixed(2))); });
+  L.push(rule, lr('USD expected', r.expU.toFixed(2)), lr('USD counted', r.cu.toFixed(2)), lr('USD variance', (r.vU > 0 ? '+' : '') + r.vU.toFixed(2)), '', lr('ZiG expected', r.expZ.toFixed(2)), lr('ZiG counted', r.cz.toFixed(2)), lr('ZiG variance', (r.vZ > 0 ? '+' : '') + r.vZ.toFixed(2)), rule,
+    lr('VARIANCE, USD', (r.v > 0 ? '+' : '') + r.v.toFixed(2)));
+  if (r.repaid) L.push(lr('Stock credit repaid', r.repaid.toFixed(2)));
+  L.push('', ctr('Counted blind'));
+  return slip(L);
+}
+function effects(e) {
+  const m = e.meta, it = m.items[0], p = S.P[it.id], out = [];
+  out.push({ k: 'Stock', t: p.misc ? 'Unlisted item queued for naming' : it.name + ': ' + Math.max(0, Math.round(p.qty)) + ' left' });
+  out.push({ k: 'Cash', t: m.tenders.map(t => '+' + money(t.usd) + ' ' + TNAME[t.m]).join(', ') });
+  if (m.change > 0) out.push({ k: 'Change', t: m.chg ? money(m.change) + ' credit to ' + m.chg.phone : money(m.change) + ' given in cash' });
+  out.push({ k: 'Books', t: 'Dr ' + e.amt.toFixed(2) + ' = Cr ' + e.amt.toFixed(2) });
+  out.push({ k: 'Proof', t: 'Turnover today ' + money(S.agg[e.day].sales) });
+  out.push({ k: 'Score', t: score().total + ' of 100' });
+  const lowp = m.items.map(i => S.P[i.id]).filter(x => !x.misc && avgU(x) >= 2 && cover(x) < 2).sort((a, b) => cover(a) - cover(b))[0];
+  out.push({ k: 'Analyst', t: lowp ? lowp.name + ' runs out ' + runsOut(lowp) : 'No new finding from this sale' });
+  out.push({ k: 'Network', t: 'Glen View demand +' + m.items.reduce((s, i) => s + i.qty, 0) + ' units' });
+  return out;
+}
+function rail() {
+  const cur = U.t.screen, b = (k, l, icn, dis, tag) => '<button class="' + (cur === k || (k === 'sell' && (cur === 'tender' || cur === 'receipt')) ? 'on' : '') + '" data-a="tScreen" data-v="' + k + '"' + (dis ? ' disabled' : '') + '>' + ic(icn) + '<span>' + l + '</span>' + (tag ? '<em>' + tag + '</em>' : '') + '</button>';
+  return '<nav class="rail" aria-label="Till menu">' + b('sell', 'Sell', 'sell') + b('receive', 'Receive', 'receive') + b('refund', 'Refund', 'refund') + b('cashup', 'Cash-up', 'cashup') + b('tabs', 'Tabs', 'tabs', true, 'Next') +
+    '<i class="grow"></i><button data-a="lost">' + ic('lost') + '<span>Lost tablet</span></button><button data-a="lockTill">' + ic('lock') + '<span>Lock</span></button></nav>';
+}
+VIEWS.till = () => {
+  const scr = U.t.lock ? 'lock' : !S.shift && U.t.screen !== 'cashup' ? 'open' : U.t.screen;
+  const who = S.shift ? STAFF[S.shift.who] : null;
+  return '<div class="dev-tablet"><div class="t-screen"><header class="t-bar"><div class="t-shop"><b>' + esc(SHOP.name) + '</b><span>' + esc(SHOP.place) + '</span></div>' +
+    '<div class="t-meta"><span>' + dateLong(S.day) + '</span><span class="mono">' + timeStr(S.clock) + '</span></div>' +
+    '<div class="t-right"><button class="netpill ' + (S.online ? 'on' : 'off') + '" data-a="net" aria-pressed="' + !S.online + '"><i></i>' + (S.online ? 'Online' : 'Offline' + (S.unsynced ? ', ' + S.unsynced + ' to sync' : '')) + '</button><span class="who">' + (who ? esc(who.name) : 'Day closed') + '</span></div></header>' +
+    '<div class="t-body">' + rail() + '<div class="t-main" data-keep="tmain">' + TS[scr]() + '</div></div></div></div><p class="cap">' + TILL_CAP[scr] + '</p>';
+};
+const TS = {};
+TS.sell = () => {
+  const cat = U.t.cat, list = prods().filter(p => cat === 'ALL' || p.cat === cat), inB = {}; U.t.basket.forEach(b => inB[b.id] = b.qty);
+  const chips = ['ALL'].concat(Object.keys(CATS)).map(c => '<button class="chipb ' + (c === cat ? 'on' : '') + '" data-a="cat" data-v="' + c + '">' + (c === 'ALL' ? 'All' : CATS[c]) + '</button>').join('');
+  const tiles = list.map(p => {
+    const out = p.qty <= 0, low = !out && avgU(p) >= 2 && cover(p) < 1.6, q = inB[p.id];
+    return '<button class="tile' + (out ? ' out' : '') + (q ? ' has' : '') + '" data-a="add" data-v="' + p.id + '"' + (out ? ' disabled' : '') + '><span class="tn">' + esc(p.name) + '</span><span class="tf"><b>' + money(p.price) + '</b><em class="' + (low ? 'low' : '') + '">' + (out ? 'Out of stock' : Math.round(p.qty) + ' left') + '</em></span>' + (q ? '<i class="tq">' + q + '</i>' : '') + '</button>';
+  }).join('') + (cat === 'ALL' ? '<button class="tile misc" data-a="miscOpen"><span class="tn">Unlisted item</span><span class="tf"><em>Sell now, name it later</em></span></button>' : '');
+  const tot = basketTotal(), lines = U.t.basket.map((b, i) => '<li><div class="bn"><b>' + esc(b.name) + '</b><span>' + money(b.price) + ' each</span></div><div class="stp"><button data-a="dec" data-v="' + i + '" aria-label="One fewer">' + ic('minus', 16) + '</button><span>' + b.qty + '</span><button data-a="inc" data-v="' + i + '" aria-label="One more">' + ic('plus', 16) + '</button></div><b class="bl">' + money(b.qty * b.price) + '</b></li>').join('');
+  const misc = U.t.misc ? '<div class="miscbox"><p><b>Price for the unlisted item</b><span>It sells now and joins a queue to be named later' + (S.toName ? ' (' + S.toName + ' waiting)' : '') + '.</span></p><div class="padv">$' + (U.pad || '0.00') + '</div>' + padHtml('k') + '<div class="row2"><button class="btn ghost" data-a="miscCancel">Cancel</button><button class="btn ink" data-a="miscAdd">Add to sale</button></div></div>' : '';
+  return '<div class="sell"><section class="prod"><div class="chips">' + chips + '</div><div class="tiles" data-keep="tiles">' + tiles + '</div></section>' +
+    '<aside class="basket"><header><h2 class="serif">Sale</h2><span class="mute">' + (U.t.basket.length ? U.t.basket.reduce((s, b) => s + b.qty, 0) + ' items' : 'S-' + (S.saleNo + 1)) + '</span></header>' +
+    (misc || (lines ? '<ul class="blines" data-keep="blines">' + lines + '</ul>' : '<div class="empty"><p class="serif">Nothing rung up yet</p><p>Tap a product, or use Unlisted item for something that is not in the catalogue.</p></div>')) +
+    (misc ? '' : '<footer><div class="tot"><span>Total</span><b>' + num(tot, 'bTot') + '</b></div><div class="zig">ZiG ' + (tot * RATE).toFixed(2) + ' at ' + RATE.toFixed(2) + '</div><button class="btn pri lg block" data-a="charge"' + (tot > 0 ? '' : ' disabled') + '>Charge ' + money(tot) + '</button></footer>') + '</aside></div>';
+};
+TS.tender = () => {
+  const total = basketTotal(), paid = paidSoFar(), due = r2(total - paid), change = due < 0 ? -due : 0, m = U.t.m;
+  const methods = ['usd', 'zig', 'eco', 'card', 'credit'].map(k => '<button class="chipb ' + (m === k ? 'on' : '') + '" data-a="method" data-v="' + k + '">' + TNAME[k] + '</button>').join('');
+  const unit = m === 'zig' || m === 'card' ? 'ZiG' : '$';
+  const quick = m === 'usd' ? [1, 2, 5, 10, 20].map(v => '<button class="chipb" data-a="addPay" data-v="' + v + '">$' + v + '</button>').join('') : m === 'zig' ? [50, 100, 200].map(v => '<button class="chipb" data-a="addPay" data-v="' + v + '">ZiG ' + v + '</button>').join('') : '';
+  const entry = m === 'credit'
+    ? '<div class="crbox"><label for="crPhone">Customer phone number</label><input id="crPhone" inputmode="tel" autocomplete="off" value="' + esc(U.f.crPhone || '') + '"><p class="mute sm">Balance on this number: <b>' + money(S.credits[(U.f.crPhone || '').trim()] || 0) + '</b>. Change that could not be given earlier comes back as payment here.</p><button class="btn ink block" data-a="addPay" data-v="exact"' + (due > 0 ? '' : ' disabled') + '>Apply shop credit</button></div>'
+    : '<div class="padv"><small>' + unit + '</small>' + (U.pad || '<span class="ph">0.00</span>') + '</div><div class="quick"><button class="chipb strong" data-a="addPay" data-v="exact"' + (due > 0 ? '' : ' disabled') + '>Exact, ' + (unit === 'ZiG' ? 'ZiG ' + (due > 0 ? (due * RATE).toFixed(2) : '0.00') : money(Math.max(due, 0))) + '</button>' + quick + '</div>' + padHtml('k') + '<button class="btn ink block" data-a="addPay"' + (due > 0 ? '' : ' disabled') + '>Add ' + TNAME[m] + '</button>';
+  const rows = U.t.rows.map((r, i) => '<li><span><b>' + TNAME[r.m] + '</b>' + (r.zig ? '<em>ZiG ' + r.zig.toFixed(2) + ' at ' + RATE.toFixed(2) + '</em>' : r.phone ? '<em>' + esc(r.phone) + '</em>' : '<em>Stamped ' + timeStr(S.clock) + '</em>') + '</span><b>' + money(r.usd) + '</b><button data-a="rmPay" data-v="' + i + '" aria-label="Remove payment">' + ic('x', 16) + '</button></li>').join('');
+  const chg = change > 0 ? '<div class="chgbox"><p class="chgh">Change due <b>' + money(change) + '</b></p>' + seg('chgMode', U.t.chg, [['credit', 'Credit to phone'], ['cash', 'Give cash']]) +
+    (U.t.chg === 'credit' ? '<label for="chgPhone">Customer phone number</label><input id="chgPhone" inputmode="tel" autocomplete="off" value="' + esc(U.f.chgPhone || '') + '"><p class="mute sm">No coins needed. The balance prints on the slip and sits on your books as money owed to the customer.</p>' : '<p class="mute sm">Hand ' + money(change) + ' from the USD drawer.</p>') + '</div>' : '';
+  return '<div class="tender"><section class="tleft"><p class="lbl">' + (due > 0 ? 'Balance due' : change > 0 ? 'Paid. Change due' : 'Paid in full') + '</p><div class="due ' + (due <= 0 ? 'done' : '') + '">' + num(due > 0 ? due : change, 'due') + '</div><p class="zig">' + (due > 0 ? 'ZiG ' + (due * RATE).toFixed(2) + ' at today\'s shop rate of ' + RATE.toFixed(2) : 'Sale of ' + money(total) + ', ' + money(paid) + ' received') + '</p>' +
+    '<div class="chips mt">' + methods + '</div>' + entry + '</section>' +
+    '<aside class="tright"><header><h2 class="serif">Payment</h2><span class="mute">Sale of ' + money(total) + '</span></header>' + (rows ? '<ul class="pays">' + rows + '</ul>' : '<div class="empty"><p class="serif">No payment added</p><p>Pick a method, enter what the customer hands over, and add it. Mix as many as the sale needs.</p></div>') + chg +
+    '<footer><button class="btn ghost" data-a="tScreen" data-v="sell">Back to sale</button><button class="btn pri lg" data-a="complete"' + (due <= 0 && total > 0 ? '' : ' disabled') + '>Complete sale</button></footer></aside></div>';
+};
+TS.receipt = () => {
+  const e = U.t.receipt; if (!e) return TS.sell();
+  return '<div class="rcpt"><div class="slipwrap">' + saleSlip(e) + '</div><section class="did"><h2 class="serif">One entry. ' + ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][effects(e).length] + ' things moved.</h2><p class="mute">Nothing below was typed. Each line is a reading of entry #' + e.n + '.</p><ul class="fx">' + effects(e).map(x => '<li><span>' + x.k + '</span><b>' + esc(x.t) + '</b></li>').join('') + '</ul>' +
+    '<div class="row2"><button class="btn pri lg" data-a="newSale">New sale</button><button class="btn ghost lg" data-a="seeNet">See it on the network</button></div></section></div>';
+};
+function invoiceLines() {
+  const r = U.t.recv;
+  return [
+    { raw: 'PURE DRP CKG OIL 2LT', id: 'oil', qty: 24, cost: 3.45, how: 'Barcode', conf: 99 },
+    { raw: 'MAZOE ORNG CRSH 2L', id: 'mazoe', qty: 12, cost: 3.20, how: 'Barcode', conf: 99 },
+    { raw: 'RD SEAL R/MEAL 10KG', id: 'meal', qty: 10, cost: 5.60, how: 'Barcode', conf: 98 },
+    { raw: 'PROTON WHT LOAF', id: 'bread', qty: 60, cost: 0.85, how: 'Name match', conf: 96 },
+    { raw: 'HLTS BRN SGR 2KG', id: 'sugar', qty: 10, cost: 2.30, how: r.learned ? 'Learned from you' : 'Name match', conf: r.learned ? 97 : 78, ask: !r.learned },
+    S.P.chomp ? { raw: 'CHOMPKINS CHS 50G', id: 'chomp', qty: 24, cost: 0.32, how: 'Learned from you', conf: 97 }
+      : { raw: 'CHOMPKINS CHS 50G', id: null, qty: 24, cost: 0.32, how: 'New product', conf: 64, ask: true, neu: { name: 'Chompkins cheese snacks 50g', cat: 'SNK', price: 0.50, code: 'SNK-0006' } }
+  ];
+}
+TS.receive = () => {
+  const r = U.t.recv, L = invoiceLines(), total = r2(L.reduce((s, l) => s + l.qty * l.cost, 0));
+  if (r.stage === 0) return '<div class="recv0"><div class="inv" aria-label="Supplier invoice"><b>' + esc(SHOP.wholesaler.toUpperCase()) + '</b><span>Tax invoice KCC-' + r.n + '</span><span>' + dateLong(S.day) + '</span><hr>' + L.map(l => '<p><span>' + l.raw + '</span><span>' + l.qty + ' @ ' + l.cost.toFixed(2) + '</span></p>').join('') + '<hr><p><b>TOTAL USD</b><b>' + total.toFixed(2) + '</b></p></div>' +
+    '<section class="did"><h2 class="serif">Receive stock by photographing the invoice</h2><p class="mute">The delivery from ' + esc(SHOP.wholesaler) + ' has arrived. Nobody types a product name, a code or a cost.</p><ul class="ticks"><li>Barcodes and supplier wording are matched to the shared catalogue</li><li>Each product gets its category, code and ledger accounts</li><li>A cost that has risen is checked against the shelf price straight away</li></ul><button class="btn pri lg" data-a="snap">Snap the invoice</button>' + (r.last ? '<p class="mute sm">Last posted: invoice KCC-' + (r.n - 1) + ', entry #' + r.last + '.</p>' : '') + '</section></div>';
+  const need = L.filter((l, i) => l.ask && !r.ok[i]).length, oil = S.P.oil, tp = Math.ceil(r2(3.45 / 0.85) * 20 - 0.0001) / 20, newGm = (oil.price - 3.45) / oil.price;
+  const rows = L.map((l, i) => {
+    const p = l.id ? S.P[l.id] : null, name = p ? p.name : l.neu.name, code = p ? p.code : l.neu.code, cat = CATS[p ? p.cat : l.neu.cat], ask = l.ask && !r.ok[i];
+    return '<tr class="' + (ask ? 'ask' : '') + '"><td><span class="raw">' + l.raw + '</span><b>' + esc(name) + '</b></td><td><span class="code">' + code + '</span>' + cat + '</td><td class="r">' + l.qty + '</td><td class="r">' + l.cost.toFixed(2) + '</td><td>' + (ask ? '<button class="btn sm ink" data-a="recvOk" data-v="' + i + '">Confirm, ' + l.conf + '% sure</button>' : '<span class="pill pos">' + (l.ask ? 'Confirmed' : l.how) + '</span>') + '</td></tr>';
+  }).join('');
+  const warn = oil.cost < 3.45 || r.reprice ? '<div class="mwarn ' + (r.reprice ? 'ok' : '') + '">' + (r.reprice ? '<p><b>Shelf price will move to ' + money(tp) + '</b> when this invoice posts, restoring a 15% margin.</p><button class="btn sm ghost" data-a="recvReprice">Undo</button>'
+    : '<p><b>Cooking oil cost rose from ' + money(oil.cost) + ' to $3.45.</b> At the shelf price of ' + money(oil.price) + ' the margin falls to ' + pct(newGm) + '.</p><button class="btn sm pri" data-a="recvReprice">Reprice to ' + money(tp) + '</button>') + '</div>' : '';
+  return '<div class="recv1"><header><div><h2 class="serif">Invoice KCC-' + r.n + ' read</h2><p class="mute">' + (L.length - L.filter(l => l.ask).length) + ' of ' + L.length + ' lines matched without help. ' + (need ? need + ' need one tap from you.' : 'All lines confirmed.') + '</p></div><div class="tot2"><span>Invoice total</span><b>' + money(total) + '</b></div></header>' +
+    '<div class="tblwrap"><table class="tbl"><thead><tr><th>Supplier wording and match</th><th>Code and category</th><th class="r">Qty</th><th class="r">Cost</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + warn +
+    '<footer><button class="btn ghost" data-a="recvCancel">Cancel</button><button class="btn pri lg" data-a="recvPost"' + (need ? ' disabled' : '') + '>Post ' + L.length + ' lines to stock</button></footer></div>';
+};
+TS.refund = () => {
+  const rf = U.t.refund, list = S.entries.filter(e => e.type === 'sale' && e.day === S.day).slice(-8).reverse();
+  const sel = rf.n ? S.entries[rf.n - 1] : null;
+  const left = '<section class="rlist"><h2 class="serif">Refund</h2><p class="mute">Pick the sale the customer is returning from.</p><ul>' + list.map(e => '<li><button class="' + (rf.n === e.n ? 'on' : '') + '" data-a="rfSale" data-v="' + e.n + '"><span><b>' + e.meta.no + '</b><em>' + timeStr(e.ts) + ', ' + e.meta.items.length + (e.meta.items.length === 1 ? ' line' : ' lines') + '</em></span><b>' + money(e.meta.total) + '</b></button></li>').join('') + '</ul></section>';
+  let right = '<div class="empty"><p class="serif">No sale selected</p><p>Refunds are recorded as new entries that reverse the original. The original stays exactly as it was.</p></div>';
+  if (sel) {
+    const items = sel.meta.items.map((it, i) => { const done = S.refunded[sel.meta.no + ':' + i] || 0, can = done < it.qty; return '<li><button class="' + (rf.idx === i ? 'on' : '') + '" data-a="rfItem" data-v="' + i + '"' + (can ? '' : ' disabled') + '><span><b>' + esc(it.name) + '</b><em>' + it.qty + ' sold' + (done ? ', ' + done + ' already refunded' : '') + '</em></span><b>' + money(it.price) + '</b></button></li>'; }).join('');
+    right = '<h3>' + sel.meta.no + ' at ' + timeStr(sel.ts) + '</h3><ul class="ritems">' + items + '</ul>' + (rf.idx != null ? '<div class="pinbox"><p><b>Supervisor PIN to refund ' + money(sel.meta.items[rf.idx].price) + '</b><span>Demo: Rudo is 1234</span></p><div class="dots">' + [0, 1, 2, 3].map(i => '<i class="' + (rf.pin.length > i ? 'f' : '') + '"></i>').join('') + '</div>' + padHtml('kr', ' ') + '</div>' : '<p class="mute sm">Choose the item being returned. One unit is refunded at a time, in USD cash.</p>');
+  }
+  return '<div class="refund">' + left + '<aside class="rright">' + right + '</aside></div>';
+};
+TS.cashup = () => {
+  const c = U.t.cu;
+  if (c.rep) { const r = c.rep, bad = r.v < -0.5; return '<div class="cu2"><div class="slipwrap">' + shiftSlip(r) + '</div><section class="did"><p class="lbl">Variance revealed</p><div class="due ' + (bad ? 'bad' : 'done') + '">' + (r.v > 0 ? '+' : '') + money(r.v) + '</div><h2 class="serif">' + (bad ? whoName(r.who) + "'s till is short" : 'The till balanced') + '</h2><p class="mute">' + (bad ? 'The owner\'s phone has the alert already, before the cashier has left the building. The shortage is posted to its own expense line with a name on it.' : 'Counted blind and matched. The drawer has been dropped to the safe, leaving the float.') + (r.repaid ? ' ' + money(r.repaid) + ' of today\'s takings went to repay the stock credit.' : '') + '</p><div class="row2"><button class="btn pri lg" data-a="openNext">Open ' + dayName(S.day + 1) + '</button><button class="btn ghost lg" data-a="view" data-v="owner">See the owner\'s phone</button></div></section></div>'; }
+  const f = (k, lab, unit) => '<button class="cuf ' + (c.field === k ? 'on' : '') + '" data-a="cuField" data-v="' + k + '"><span>' + lab + '</span><b>' + unit + ' ' + (c[k] || '<i>0.00</i>') + '</b></button>';
+  return '<div class="cu1"><section class="tleft"><h2 class="serif">Count the drawer</h2><p class="mute">Enter what is physically there in each currency. The expected figure stays hidden until you finish.</p>' + f('usd', 'USD notes and coins', '$') + f('zig', 'ZiG notes', 'ZiG') + padHtml('kc') + '</section>' +
+    '<aside class="tright"><header><h2 class="serif">Blind count</h2><span class="mute">' + (S.shift ? whoName(S.shift.who) : '') + '</span></header><div class="blind"><div class="hid"><span>Expected USD</span><b>hidden</b></div><div class="hid"><span>Expected ZiG</span><b>hidden</b></div><p class="mute sm">A cashier who is shown the expected figure will produce the expected figure. So she is not shown it.</p></div>' +
+    '<footer><button class="btn ghost" data-a="cuDemo">Count it for me, demo</button><button class="btn pri lg" data-a="cuReveal"' + (c.usd !== '' && c.zig !== '' ? '' : ' disabled') + '>Close the day and reveal</button></footer></aside></div>';
+};
+TS.lock = () => {
+  const l = U.t.lock;
+  return '<div class="lock"><h2 class="serif">Who is on the till?</h2><div class="staff">' + Object.keys(STAFF).map(k => '<button class="' + (l.who === k ? 'on' : '') + '" data-a="lockWho" data-v="' + k + '"><b>' + STAFF[k].name + '</b><span>' + STAFF[k].role + '</span></button>').join('') + '</div><div class="dots">' + [0, 1, 2, 3].map(i => '<i class="' + (l.buf.length > i ? 'f' : '') + '"></i>').join('') + '</div>' + padHtml('kp', ' ') + '<p class="mute sm">Demo PINs: Tafadzwa 1111, Chipo 2222, Rudo 1234</p></div>';
+};
+TS.open = () => '<div class="lock"><h2 class="serif">' + dayName(S.day) + ' is closed</h2><p class="mute">The shift report is on the record and the evening digest has gone to the owner. Open the next trading day to keep selling.</p><button class="btn pri lg" data-a="openNext">Open ' + dayName(S.day + 1) + '</button></div>';
+
+A.tScreen = v => {
+  if (v === 'tabs') return false;
+  U.pad = ''; U.t.misc = false; U.t.lock = null;
+  if (v === 'cashup' && !S.shift) { U.t.screen = 'sell'; return; }
+  U.t.screen = v;
+  if (v === 'cashup') U.t.cu = { field: 'usd', usd: '', zig: '', rep: null };
+  if (v === 'refund') U.t.refund = { n: null, idx: null, pin: '' };
+};
+A.cat = v => { U.t.cat = v; };
+A.add = v => { const p = S.P[v], b = U.t.basket.find(x => x.id === v); if (b) { if (b.qty >= p.qty) { toast('Only ' + Math.round(p.qty) + ' in stock'); return; } b.qty++; } else U.t.basket.push({ id: v, name: p.name, qty: 1, price: p.price }); };
+A.inc = v => { const b = U.t.basket[+v], p = S.P[b.id]; if (!p.misc && b.qty >= p.qty) { toast('Only ' + Math.round(p.qty) + ' in stock'); return; } b.qty++; };
+A.dec = v => { const b = U.t.basket[+v]; b.qty--; if (b.qty <= 0) U.t.basket.splice(+v, 1); };
+A.miscOpen = () => { U.t.misc = true; U.pad = ''; };
+A.miscCancel = () => { U.t.misc = false; U.pad = ''; };
+A.miscAdd = () => { const v = parseFloat(U.pad); if (!(v > 0)) { toast('Enter a price first', 'warn'); return; } if (!S.P.misc) S.P.misc = { id: 'misc', name: 'Unlisted item, to be named', cat: 'GRO', price: 0, cost: 0, prevCost: 0, avg: 0, qty: 0, w: 0, pack: 1, kw: [], sold: {}, misc: true, code: 'NEW' }; U.t.basket.push({ id: 'misc', name: 'Unlisted item, to be named', qty: 1, price: r2(v) }); S.toName++; U.t.misc = false; U.pad = ''; };
+A.k = v => { U.pad = padEdit(U.pad, v); };
+A.charge = () => { if (!U.t.basket.length) return false; U.t.screen = 'tender'; U.t.rows = []; U.t.m = 'usd'; U.pad = ''; U.t.chg = 'credit'; };
+A.method = v => { U.t.m = v; U.pad = ''; };
+A.chgMode = v => { U.t.chg = v; };
+A.rmPay = v => { U.t.rows.splice(+v, 1); };
+A.addPay = v => {
+  const total = basketTotal(), due = r2(total - paidSoFar()), m = U.t.m;
+  if (due <= 0) { toast('The sale is already paid in full'); return; }
+  const amt = v === 'exact' ? null : v ? parseFloat(v) : parseFloat(U.pad);
+  if (amt !== null && !(amt > 0)) { toast('Enter an amount first', 'warn'); return; }
+  if (m === 'credit') {
+    const ph = (U.f.crPhone || '').trim(), bal = S.credits[ph] || 0;
+    if (U.t.rows.some(r => r.phone === ph)) { toast('That number is already applied'); return; }
+    if (bal < 0.005) { toast('No shop credit on ' + (ph || 'that number'), 'warn'); return; }
+    U.t.rows.push({ m, usd: r2(Math.min(bal, due)), phone: ph });
+  } else if (m === 'usd') U.t.rows.push({ m, usd: amt === null ? due : r2(amt) });
+  else if (m === 'zig') U.t.rows.push(amt === null ? { m, usd: due, zig: r2(due * RATE) } : { m, usd: r2(amt / RATE), zig: r2(amt) });
+  else if (m === 'eco') U.t.rows.push({ m, usd: amt === null ? due : r2(Math.min(amt, due)) });
+  else { const usd = amt === null ? due : r2(Math.min(amt / RATE, due)); U.t.rows.push({ m, usd, zig: r2(usd * RATE) }); }
+  U.pad = '';
+};
+A.complete = () => {
+  const total = basketTotal(), change = r2(paidSoFar() - total); if (change < 0 || !total) return false;
+  let chg = null;
+  if (change > 0 && U.t.chg === 'credit') { const ph = (U.f.chgPhone || '').trim(); if (ph.replace(/\D/g, '').length < 9) { toast('Enter the customer phone number for the change', 'warn'); return; } chg = { phone: ph }; }
+  const e = sale(U.t.basket.map(b => ({ id: b.id, qty: b.qty, price: b.price })), U.t.rows.map(r => Object.assign({}, r)), chg, S.shift.who, tick());
+  U.t.receipt = e; U.t.basket = []; U.t.rows = []; U.pad = ''; U.t.screen = 'receipt'; U.n.fresh = true;
+};
+A.newSale = () => { U.t.screen = 'sell'; U.t.receipt = null; };
+A.seeNet = () => { A.view('network'); U.n.fresh = true; };
+A.net = () => { S.online = !S.online; if (S.online) { toast(S.unsynced ? 'Back online. ' + S.unsynced + (S.unsynced === 1 ? ' entry' : ' entries') + ' synced in order.' : 'Back online. Nothing was waiting.'); S.unsynced = 0; } else toast('Offline. The till carries the whole record and keeps trading.'); };
+A.snap = () => { U.t.recv.stage = 1; U.t.recv.ok = {}; U.t.recv.reprice = false; };
+A.recvOk = v => { U.t.recv.ok[v] = true; };
+A.recvReprice = () => { U.t.recv.reprice = !U.t.recv.reprice; };
+A.recvCancel = () => { U.t.recv.stage = 0; };
+A.recvPost = () => {
+  const r = U.t.recv, L = invoiceLines(), who = S.shift ? S.shift.who : 'rudo';
+  L.forEach(l => { if (!l.id) { const n = l.neu; S.P.chomp = { id: 'chomp', name: n.name, cat: n.cat, price: n.price, cost: l.cost, prevCost: l.cost, avg: l.cost, qty: 0, w: 0, pack: 24, kw: ['chompkins'], sold: {}, lastSold: S.day, code: n.code, barcode: '6001042999001' }; S.order.push('chomp'); l.id = 'chomp'; } });
+  const oil = S.P.oil, oldPrice = oil.price, au = avgU(oil);
+  const e = receive(L.map(l => ({ id: l.id, qty: l.qty, cost: l.cost })), 'cash', who, SHOP.wholesaler + ' invoice KCC-' + r.n, tick());
+  if (r.reprice) { const tp = targetPrice(oil); reprice('oil', tp, who, S.clock + 20000); S.repriced = r2(S.repriced + au * 7 * (tp - oldPrice)); }
+  r.learned = true; r.last = e.n; r.n++; r.stage = 0; r.ok = {}; r.reprice = false;
+  toast('Stock received. ' + L.length + ' lines posted to inventory' + (S.P.oil.price !== oldPrice ? ' and cooking oil repriced.' : '.'));
+};
+A.rfSale = v => { U.t.refund = { n: +v, idx: null, pin: '' }; };
+A.rfItem = v => { U.t.refund.idx = +v; U.t.refund.pin = ''; };
+A.kr = v => {
+  const rf = U.t.refund; if (v === ' ') return false; rf.pin = v === 'del' ? rf.pin.slice(0, -1) : (rf.pin + v).slice(0, 4);
+  if (rf.pin.length === 4) {
+    if (rf.pin === STAFF.rudo.pin) { const s = S.entries[rf.n - 1]; refund(s, rf.idx, S.shift.who, 'rudo', tick()); toast('Refunded ' + money(s.meta.items[rf.idx].price) + '. A reversing entry is on the record.'); U.t.refund = { n: rf.n, idx: null, pin: '' }; }
+    else { toast('That is not a supervisor PIN', 'warn'); rf.pin = ''; }
+  }
+};
+A.cuField = v => { U.t.cu.field = v; };
+A.kc = v => { const c = U.t.cu; c[c.field] = padEdit(c[c.field], v); };
+A.cuDemo = () => { U.t.cu.usd = r2((S.bal[1000] || 0) - S.short).toFixed(2); U.t.cu.zig = S.zig.toFixed(2); };
+A.cuReveal = () => { const c = U.t.cu; if (!S.shift) return false; c.rep = cashup(r2(parseFloat(c.usd) || 0), r2(parseFloat(c.zig) || 0), S.shift.who, tick()); U.t.basket = []; U.t.rows = []; };
+A.openNext = () => { nextDay(); U.t.cu = { field: 'usd', usd: '', zig: '', rep: null }; U.t.screen = 'sell'; toast(dayName(S.day) + ' opened. Float is ' + money(S.bal[1000] || 0) + ' and ZiG ' + S.zig.toFixed(2) + '.'); };
+A.lockTill = () => { U.t.lock = { who: S.shift ? S.shift.who : 'taf', buf: '' }; };
+A.lockWho = v => { U.t.lock.who = v; U.t.lock.buf = ''; };
+A.kp = v => {
+  const l = U.t.lock; if (v === ' ') return false; l.buf = v === 'del' ? l.buf.slice(0, -1) : (l.buf + v).slice(0, 4);
+  if (l.buf.length === 4) {
+    if (l.buf === STAFF[l.who].pin) { if (S.shift) S.shift.who = l.who; post('signin', l.who, STAFF[l.who].name + ' signed in', [], {}, tick()); U.t.lock = null; toast(STAFF[l.who].name + ' is on the till'); }
+    else { toast('Wrong PIN for ' + STAFF[l.who].name, 'warn'); l.buf = ''; }
+  }
+};
+A.lost = () => { U.over = { k: 'restore', stage: 0 }; setTimeout(() => { if (U.over && U.over.k === 'restore') { U.over.stage = 1; render(); } }, 1900); };
+/* ============================================================
+   THE OWNER'S PHONE: findings delivered, books already done.
+   ============================================================ */
+function stmHtml(rows, tap) {
+  return '<table class="stm"><tbody>' + rows.map(r => {
+    if (r.t === 'h') return '<tr class="sh"><td colspan="2">' + esc(r.label) + '</td></tr>';
+    const t = r.a && tap ? ' data-a="oSheet" data-v="acct:' + r.a + '" tabindex="0" role="button"' : '';
+    return '<tr class="' + (r.t === 'total' ? 'st' : r.t === 'sub' ? 'ss' : '') + (t ? ' tap' : '') + '"' + t + '><td>' + esc(r.label) + (r.note ? '<em>' + r.note + '</em>' : '') + '</td><td class="r">' + acct(r.v) + '</td></tr>';
+  }).join('') + '</tbody></table>';
+}
+function tbHtml(st, tap) {
+  return '<table class="stm tb"><thead><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr></thead><tbody>' + st.tb.map(x => '<tr class="' + (tap ? 'tap' : '') + '"' + (tap ? ' data-a="oSheet" data-v="acct:' + x.a + '" tabindex="0" role="button"' : '') + '><td><span class="code">' + x.a + '</span>' + esc(x.label) + '</td><td class="r">' + (x.dr ? acct(x.dr) : '') + '</td><td class="r">' + (x.cr ? acct(x.cr) : '') + '</td></tr>').join('') +
+    '<tr class="st"><td>Totals</td><td class="r">' + acct(st.tdr) + '</td><td class="r">' + acct(st.tcr) + '</td></tr></tbody></table>';
+}
+function ring(v, size) {
+  const r = 42, c = 2 * Math.PI * r;
+  return '<svg class="ring" width="' + size + '" height="' + size + '" viewBox="0 0 100 100" role="img" aria-label="Paybus score ' + v + ' of 100"><circle cx="50" cy="50" r="' + r + '" fill="none" stroke="currentColor" stroke-opacity=".14" stroke-width="5"/><circle cx="50" cy="50" r="' + r + '" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (c * v / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 50 50)"/><text x="50" y="58" text-anchor="middle" class="ringt">' + v + '</text></svg>';
+}
+const OT = {};
+OT.today = () => {
+  const d = digest(), a = aggOf(S.day), sc = score(), sv = savings();
+  return (d ? '<article class="digest"><header><b>Evening digest</b><span>' + d.title + ', ' + d.at + '</span></header>' + d.lines.map(l => '<p>' + esc(l) + '</p>').join('') + '<footer>Delivered on WhatsApp at closing. Five lines, already worked out.</footer></article>' : '') +
+    '<section class="ocard live"><div><span class="lbl">' + dayName(S.day) + ' so far</span><b class="bign">' + num(a.sales, 'oToday') + '</b><span class="mute">' + a.n + ' sales, gross profit ' + money(a.sales - a.cogs) + '</span></div><span class="livedot">Live from the till</span></section>' +
+    '<button class="ocard scorec" data-a="oSheet" data-v="score">' + ring(sc.total, 84) + '<div><span class="lbl">Paybus score</span><b>' + sc.band + '</b><span class="mute">Built from 14 days of your own record. Tap to see what moves it.</span></div></button>' +
+    '<section class="ocard"><span class="lbl">This month</span><p class="found"><b>' + money0(sv.found) + '</b> found. Paybus costs ' + money0(sv.fee) + '.</p><ul class="kv">' + sv.items.map(i => '<li><span>' + i.label + '</span><b>' + money(i.v) + '</b></li>').join('') + '</ul><p class="mute sm">If it finds less than its fee in a month, that month is free.</p></section>';
+};
+OT.inbox = () => {
+  const f = findings();
+  return '<p class="olede">Ranked by the money at stake. Each one has a single thing to do about it.</p>' + (f.length ? f.map(x => '<article class="find ' + x.tone + '"><header><h3>' + esc(x.title) + '</h3><b>' + money0(x.money) + '</b></header><p>' + esc(x.detail) + '</p>' + (x.act ? '<button class="btn sm ' + (x.tone === 'neg' ? 'ink' : 'ghost') + '" data-a="' + x.a + '"' + (x.v ? ' data-v="' + x.v + '"' : '') + '>' + esc(x.act) + '</button>' : '') + '</article>').join('') : '<div class="empty"><p class="serif">Nothing needs you today</p><p>Findings appear here only when they clear a money threshold.</p></div>');
+};
+OT.restock = () => {
+  const o = creditOffer(), ord = o.order, daily = sumSales(closedDays(7)) / 7;
+  let loan = '';
+  if (S.loan) {
+    const L = S.loan, done = r2(L.principal - L.out);
+    loan = '<section class="ocard loan"><span class="lbl">Stock credit with ' + esc(SHOP.wholesaler) + '</span><b class="bign">' + num(L.out, 'loanOut') + '</b><span class="mute">' + (L.out > 0 ? 'still to repay of ' + money(L.principal) : 'Repaid in full') + '</span><div class="prog"><i style="width:' + Math.round(100 * done / L.principal) + '%"></i></div>' +
+      (L.paid.length ? '<ul class="kv">' + L.paid.slice(-4).map(p => '<li><span>' + dayName(p.day) + ' closing, 10% of takings</span><b>' + money(p.amt) + '</b></li>').join('') + '</ul>' : '<p class="mute sm">The first repayment is taken at closing today: 10% of the day\'s sales, straight from the safe.</p>') +
+      (L.out > 0 ? '<button class="btn ghost block" data-a="ff">' + ic('fwd', 16) + 'Fast-forward to closing</button>' : '') + '</section>';
+  }
+  const lines = ord.lines.map(l => '<tr><td><b>' + esc(l.name) + '</b><em>' + l.left + ' left, ' + (l.cover < 1 ? 'under a day' : l.cover.toFixed(1) + ' days') + '</em></td><td class="r">' + l.qty + '</td><td class="r">' + money(l.v) + '</td></tr>').join('');
+  const offer = !ord.lines.length ? '' : o.ok ? '<section class="ocard offer"><span class="lbl">Offer from ' + esc(SHOP.wholesaler) + '</span><p class="serif offh">Take this delivery now. Pay from what you sell.</p><ul class="kv"><li><span>On credit, of a ' + money0(o.limit) + ' limit</span><b>' + money(o.amount) + '</b></li><li><span>Fee, 3%</span><b>' + money(o.fee) + '</b></li><li><span>Repaid at closing</span><b>10% of sales</b></li><li><span>At your pace, about</span><b>' + Math.ceil((o.amount + o.fee) / (daily * 0.1)) + ' trading days</b></li></ul><button class="btn pri block" data-a="takeCredit">Take it on credit</button><button class="btn ghost block" data-a="payNow">Pay ' + money(ord.total) + ' now</button><p class="mute sm">Offered because your score is ' + o.score + ' and you chose to share your record with this wholesaler. Terms are illustrative.</p></section>'
+    : '<section class="ocard"><span class="lbl">Stock credit</span><p>' + esc(o.reason) + '</p>' + (!S.consent.wholesaler ? '<button class="btn ghost block" data-a="oSheet" data-v="sharing">Open sharing settings</button>' : '') + '<button class="btn ink block" data-a="payNow">Pay ' + money(ord.total) + ' now</button></section>';
+  return loan + (ord.lines.length ? '<p class="olede">Built from days of cover. Everything below runs out within two and a half days at the current pace.</p><table class="otbl"><thead><tr><th>To order</th><th class="r">Qty</th><th class="r">Cost</th></tr></thead><tbody>' + lines + '</tbody><tfoot><tr><td>' + ord.lines.length + ' lines</td><td></td><td class="r">' + money(ord.total) + '</td></tr></tfoot></table>' + offer
+    : '<div class="empty"><p class="serif">The shelves are covered</p><p>Nothing runs out within two and a half days. The order rebuilds itself as stock sells.</p></div>');
+};
+OT.books = () => {
+  const st = statements(), k = U.o.books;
+  const title = { is: 'Income statement', bs: 'Statement of financial position', cf: 'Statement of cash flows', tb: 'Trial balance' }[k];
+  const sub = k === 'bs' || k === 'tb' ? 'As at ' + st.asAt : 'For the period ' + st.period;
+  return seg('oBooks', k, [['is', 'Income'], ['bs', 'Position'], ['cf', 'Cash'], ['tb', 'Trial']]) +
+    '<article class="stmcard"><header><h3 class="serif">' + title + '</h3><span>' + sub + ', in USD</span></header>' + (k === 'tb' ? tbHtml(st, true) : stmHtml(st[k], true)) +
+    '<footer class="' + (st.balanced ? 'ok' : 'bad') + '">' + ic('check', 14) + (k === 'cf' ? 'Closing cash agrees with the cash accounts: ' + acct(st.closing) : k === 'is' ? 'Carried to equity on the statement of financial position' : 'Debits equal credits: ' + acct(st.tdr)) + '</footer></article>' +
+    '<p class="mute sm">Tap any account to see every entry behind it. Prepared automatically from the record: inventory at weighted average cost, ZiG translated at the shop rate stamped on each sale. Not audited.</p>' +
+    '<div class="row2"><button class="btn ink" data-a="oSheet" data-v="expense">Add an expense</button><button class="btn ghost" data-a="exp" data-v="xlsx">' + ic('down', 16) + 'Excel pack</button></div>';
+};
+OT.more = () => {
+  const row = (a, v, t, s, tag) => '<button class="mrow" data-a="' + a + '" data-v="' + v + '"' + (tag ? ' disabled' : '') + '><span><b>' + t + '</b><em>' + s + '</em></span>' + (tag ? '<i class="tagn">' + tag + '</i>' : ic('chev', 18)) + '</button>';
+  return row('view', 'analyst', 'Ask the analyst', 'Questions in plain words, answers from the record') + row('oSheet', 'proof', 'Proof of turnover', 'For the council, the landlord or the bank') + row('oSheet', 'sharing', 'Sharing and consent', 'You decide who sees your record') +
+    row('oSheet', 'staff', 'Staff and PINs', Object.keys(STAFF).length + ' people on the till') + row('oSheet', 'fiscal', 'Fiscal mode', 'Off. Switch on when VAT registered', 'V1.1') + row('oSheet', 'tabs', 'Customer tabs', 'Selling on credit to regulars', 'Next release');
+};
+function sheetHtml() {
+  const s = U.o.sheet; if (!s) return '';
+  let h = '', title = '';
+  if (s === 'score') { const sc = score(); title = 'Paybus score'; h = '<div class="scoretop">' + ring(sc.total, 110) + '<p>' + sc.band + '. A wholesaler or lender sees this number only if you share it.</p></div>' + sc.parts.map(p => '<div class="part"><header><b>' + p.label + '</b><span>' + p.pts + ' of ' + p.max + '</span></header><div class="prog gold"><i style="width:' + Math.round(100 * p.pts / p.max) + '%"></i></div><em>' + p.why + '</em></div>').join(''); }
+  else if (s === 'shifts') { title = 'Last seven shifts'; h = '<table class="otbl"><thead><tr><th>Day and cashier</th><th class="r">Sales</th><th class="r">Variance</th></tr></thead><tbody>' + S.cashups.slice(-7).reverse().map(c => '<tr><td><b>' + dayName(c.day) + ' ' + dateShort(c.day) + '</b><em>' + whoName(c.who) + '</em></td><td class="r">' + money0(c.sales) + '</td><td class="r ' + (c.v < -0.5 ? 'negt' : '') + '">' + (c.v > 0.004 ? '+' : '') + money(c.v) + '</td></tr>').join('') + '</tbody></table><p class="mute sm">Every count was blind. Shortages follow one name, which is the pattern worth a conversation.</p>'; }
+  else if (s.indexOf('acct:') === 0) {
+    const a = +s.slice(5), rows = []; for (let i = S.entries.length - 1; i >= 0 && rows.length < 30; i--) { const e = S.entries[i]; let D = 0, C = 0; e.lines.forEach(l => { if (l[0] === a) { D += l[1]; C += l[2]; } }); if (D || C) rows.push({ e, D, C }); }
+    title = a + ' ' + ACC[a]; h = '<p class="mute sm">Balance ' + acct(Math.abs(S.bal[a] || 0)) + ((S.bal[a] || 0) < 0 ? ' credit' : ' debit') + '. The latest 30 entries are shown; tap one for its journal.</p><table class="otbl"><thead><tr><th>Entry</th><th class="r">Debit</th><th class="r">Credit</th></tr></thead><tbody>' + rows.map(x => { const l = entryLabel(x.e); return '<tr class="tap" data-a="oSheet" data-v="entry:' + x.e.n + '" tabindex="0" role="button"><td><b>' + esc(l[0]) + ' ' + esc(l[1]) + '</b><em>#' + x.e.n + ', ' + dateShort(x.e.day) + ' ' + timeStr(x.e.ts) + '</em></td><td class="r">' + (x.D ? x.D.toFixed(2) : '') + '</td><td class="r">' + (x.C ? x.C.toFixed(2) : '') + '</td></tr>'; }).join('') + '</tbody></table>';
+  } else if (s.indexOf('entry:') === 0) {
+    const e = S.entries[+s.slice(6) - 1], l = entryLabel(e); title = 'Entry #' + e.n;
+    h = '<ul class="kv"><li><span>What</span><b>' + esc(l[0] + ' ' + l[1]) + '</b></li><li><span>When</span><b>' + dateLong(e.day) + ', ' + timeStr(e.ts) + '</b></li><li><span>Who</span><b>' + esc(whoName(e.who)) + ' on ' + SHOP.till + '</b></li><li><span>Fingerprint</span><b class="mono">' + e.h + '</b></li><li><span>Chained to</span><b class="mono">' + e.prev + '</b></li></ul>' + journalHtml(e) + (e.type === 'sale' ? '<div class="slipwrap sm">' + saleSlip(e) + '</div>' : '');
+  } else if (s === 'expense') {
+    const c = U.o.expCat || 6200; title = 'Add an expense';
+    h = '<p class="mute sm">The till cannot see rent, wages or transport. Ten seconds here takes the income statement from gross profit down to real profit.</p><div class="chips wrap">' + [[6000, 'Rent'], [6100, 'Wages'], [6200, 'Transport'], [6300, 'Electricity']].map(([a, l]) => '<button class="chipb ' + (c === a ? 'on' : '') + '" data-a="expCat" data-v="' + a + '">' + l + '</button>').join('') + '</div><label for="expAmt">Amount in USD</label><input id="expAmt" inputmode="decimal" autocomplete="off" placeholder="0.00" value="' + esc(U.f.expAmt || '') + '"><label for="expNote">Note</label><input id="expNote" autocomplete="off" placeholder="Kombi to Mbare" value="' + esc(U.f.expNote || '') + '"><button class="btn pri block" data-a="expSave">Save, paid from the safe</button>';
+  } else if (s === 'proof') {
+    const ds = closedDays(14), w1 = sumSales(ds.slice(0, 7)), w2 = sumSales(ds.slice(7)), last = S.entries[S.entries.length - 1], v = verifyChain(); title = 'Proof of turnover';
+    h = '<p class="serif offh">A record that can be checked, not a spreadsheet anyone could have typed.</p><ul class="kv"><li><span>' + dateShort(ds[0]) + ' to ' + dateShort(ds[6]) + '</span><b>' + money(w1) + '</b></li><li><span>' + dateShort(ds[7]) + ' to ' + dateShort(ds[ds.length - 1]) + '</span><b>' + money(w2) + '</b></li><li><span>Turnover, 14 trading days</span><b>' + money(r2(w1 + w2)) + '</b></li><li><span>Entries on the record</span><b>' + v.n.toLocaleString('en-US') + '</b></li><li><span>Latest fingerprint</span><b class="mono">' + last.h + '</b></li><li><span>Chain check</span><b>' + (v.ok ? 'Unbroken' : 'Broken at #' + v.at) + '</b></li></ul><p class="mute sm">Presumptive mode. Nothing is sent to ZIMRA unless you switch fiscal mode on. The quarterly presumptive tax figure follows ZIMRA\'s current schedule and is not computed in this prototype.</p><button class="btn ink block" data-a="exp" data-v="proof">' + ic('down', 16) + 'Download the pack</button>';
+  } else if (s === 'sharing') {
+    const t = (k, n, d) => '<button class="tog" data-a="consent" data-v="' + k + '" role="switch" aria-checked="' + S.consent[k] + '"><span><b>' + n + '</b><em>' + d + '</em></span><i class="sw ' + (S.consent[k] ? 'on' : '') + '"></i></button>'; title = 'Sharing and consent';
+    h = '<p class="serif offh">The record is yours. Nobody sees it unless you switch them on.</p>' + t('wholesaler', SHOP.wholesaler, 'Sees your score and your order, so it can deliver and offer stock on credit') + t('panel', 'Demand panel', 'Your sales join suburb totals with no shop name attached. In return you get wholesale prices by suburb') + t('lender', 'Lenders', 'A bank or microfinance partner can see your statements when you apply') + '<p class="mute sm">Each change is written to the record with your name and the time.</p>';
+  } else if (s === 'staff') { title = 'Staff and PINs'; h = '<ul class="kv">' + Object.keys(STAFF).map(k => '<li><span>' + STAFF[k].name + '</span><b>' + STAFF[k].role + '</b></li>').join('') + '</ul><p class="mute sm">Voids, refunds and price overrides need the owner PIN. Up to three tills on one record.</p>'; }
+  return '<div class="sheet-bg" data-a="oClose"></div><section class="sheet" role="dialog" aria-label="' + esc(title) + '"><header><h3 class="serif">' + esc(title) + '</h3><button data-a="oClose" aria-label="Close">' + ic('x', 18) + '</button></header><div class="sheet-b" data-keep="sheet">' + h + '</div></section>';
+}
+VIEWS.owner = () => {
+  const tab = U.o.tab, hr = new Date(S.clock).getUTCHours(), titles = { today: 'Today', inbox: 'Inbox', restock: 'Restock', books: 'Books', more: 'More' };
+  const nf = findings().length;
+  const nav = [['today', 'Today', 'today'], ['inbox', 'Inbox', 'inbox'], ['restock', 'Restock', 'restock'], ['books', 'Books', 'books'], ['more', 'More', 'more']].map(([k, l, i]) => '<button class="' + (tab === k ? 'on' : '') + '" data-a="oTab" data-v="' + k + '"' + (tab === k ? ' aria-current="page"' : '') + '>' + ic(i, 22) + '<span>' + l + '</span>' + (k === 'inbox' && nf ? '<i>' + nf + '</i>' : '') + '</button>').join('');
+  return '<div class="ostage"><aside class="onote"><p class="serif">She reads five lines at closing. The books are already done.</p><span>The owner never opens a dashboard. Findings come to her ranked by money, and the statements underneath are a second reading of the same record.</span></aside>' +
+    '<div class="dev-phone"><div class="p-screen"><div class="p-status"><span>' + timeStr(S.clock) + '</span><i></i><span>Paybus</span></div><header class="p-head"><span>' + (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + ', Rudo</span><h1 class="serif">' + titles[tab] + '</h1></header>' +
+    '<div class="p-body" data-keep="pbody-' + tab + '">' + OT[tab]() + '</div><nav class="p-nav" aria-label="Owner app">' + nav + '</nav>' + sheetHtml() + '</div></div>' +
+    '<aside class="onote rt"><span>Try this</span><ol><li>Open the Inbox and act on a finding.</li><li>In Restock, take the delivery on credit, then fast-forward to closing.</li><li>In Books, tap any account to reach the receipts behind it.</li><li>In More, switch wholesaler sharing off and watch the credit offer disappear.</li></ol></aside></div>';
+};
+A.oTab = v => { U.o.tab = v; U.o.sheet = null; if (U.view !== 'owner') A.view('owner'); };
+A.oBooks = v => { U.o.books = v; };
+A.oSheet = v => { if (v === 'fiscal' || v === 'tabs') return false; U.o.sheet = v; if (U.view !== 'owner') A.view('owner'); };
+A.oClose = () => { U.o.sheet = null; };
+A.expCat = v => { U.o.expCat = +v; };
+A.expSave = () => { const amt = r2(parseFloat(U.f.expAmt)); if (!(amt > 0)) { toast('Enter the amount first', 'warn'); return; } const a = U.o.expCat || 6200; expense(a, amt, (U.f.expNote || '').trim() || ACC[a], 'rudo', tick()); U.f.expAmt = ''; U.f.expNote = ''; U.o.sheet = null; U.o.tab = 'books'; U.o.books = 'is'; toast(money(amt) + ' posted to ' + ACC[a] + '. Profit updated.'); };
+A.consent = v => { S.consent[v] = !S.consent[v]; post('consent', 'rudo', 'Sharing with ' + v + (S.consent[v] ? ' switched on' : ' switched off'), [], { k: v, on: S.consent[v] }, tick()); };
+A.markdown = () => { deadStock().forEach(p => reprice(p.id, Math.max(0.05, Math.floor(p.price * 0.8 * 20) / 20), 'rudo', tick())); S.markdown = true; toast('Marked down 20%. The till has the new prices already.'); };
+A.repriceTo = v => { const p = S.P[v], tp = targetPrice(p), au = avgU(p); S.repriced = r2(S.repriced + au * 7 * (tp - p.price)); reprice(v, tp, 'rudo', tick()); toast(p.name + ' is now ' + money(tp) + ' on the till.'); };
+A.takeCredit = () => { const L = takeStockCredit(tick()); if (!L) { toast('The offer is no longer available', 'warn'); return; } toast('Delivery received on credit. ' + money(L.principal) + ' to repay from daily sales.'); };
+A.payNow = () => { const e = payOrderNow(tick()); if (e) toast('Order paid and received: ' + money(e.meta.total) + '.'); };
+A.ff = () => { const rep = fastForward(); U.t.screen = 'sell'; U.t.basket = []; U.t.rows = []; U.t.cu = { field: 'usd', usd: '', zig: '', rep: null }; U.t.receipt = null; toast(dayName(rep.day) + ' closed at ' + money0(rep.sales) + (rep.repaid ? '. ' + money(rep.repaid) + ' repaid from takings.' : '.')); };
+/* ============================================================
+   THE ANALYST: charts with a table behind each, a chat that
+   answers from the record, and exports. Numbers are computed;
+   a language model only ever writes the words.
+   ============================================================ */
+let SAMPLE = null, DL = null;
+const CH = {};
+const csv = (cols, rows) => [cols].concat(rows).map(r => r.map(c => { const s = String(c == null ? '' : c); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n');
+function tblHtml(d) {
+  return '<div class="tblwrap"><table class="tbl sm"><thead><tr>' + d.cols.map((c, i) => '<th class="' + (d.num && d.num[i] ? 'r' : '') + '">' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' + d.rows.map(r => '<tr>' + r.map((c, i) => '<td class="' + (d.num && d.num[i] ? 'r' : '') + '">' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function niceMax(v) { const steps = [20, 50, 100, 200, 250, 500, 1000, 2000]; for (const s of steps) if (v / s <= 4) return { step: s, max: Math.ceil(v / s) * s || s }; return { step: 5000, max: Math.ceil(v / 5000) * 5000 }; }
+function colPath(x, y, w, y0) { const r = Math.min(4, w / 2, Math.max(0, y0 - y)); return 'M' + x + ',' + y0 + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + y0 + 'Z'; }
+function trendChart() {
+  const ds = closedDays(14).concat([S.day]), vals = ds.map(d => S.agg[d] ? S.agg[d].sales : 0), nm = niceMax(Math.max.apply(null, vals));
+  const Wd = 640, H = 230, L = 46, R = 10, T = 22, B = 30, pw = Wd - L - R, ph = H - T - B, slot = pw / ds.length, bw = Math.min(24, slot - 8), y0 = T + ph;
+  const best = vals.slice(0, -1).indexOf(Math.max.apply(null, vals.slice(0, -1)));
+  let g = '';
+  for (let t = 0; t <= nm.max; t += nm.step) { const y = y0 - ph * t / nm.max; g += '<line x1="' + L + '" x2="' + (Wd - R) + '" y1="' + y + '" y2="' + y + '" class="' + (t ? 'grid' : 'base') + '"/><text x="' + (L - 8) + '" y="' + (y + 4) + '" class="ax" text-anchor="end">' + (t ? '$' + t : '0') + '</text>'; }
+  ds.forEach((d, i) => {
+    const v = vals[i], x = L + slot * i + (slot - bw) / 2, y = y0 - ph * v / nm.max, today = d === S.day, a = S.agg[d];
+    g += '<path d="' + colPath(x, y, bw, y0) + '" class="bar' + (today ? ' part' : '') + '"/>';
+    if (i === best || today) g += '<text x="' + (x + bw / 2) + '" y="' + (y - 6) + '" class="dl" text-anchor="middle">' + money0(v) + '</text>';
+    if (i % 2 === 0 || today) g += '<text x="' + (x + bw / 2) + '" y="' + (H - 9) + '" class="ax" text-anchor="middle">' + (today ? 'Today' : dateShort(d)) + '</text>';
+    g += '<rect x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + ph + '" class="hit" tabindex="0" data-tip="' + esc(money(v) + '|' + dayName(d) + ' ' + dateShort(d) + (today ? ', so far' : '') + ', ' + (a ? a.n : 0) + ' sales') + '"/>';
+  });
+  CH.trend = { name: 'daily-sales', cols: ['Date', 'Day', 'Sales USD', 'Gross profit USD', 'Number of sales', 'Cashier'], num: [0, 0, 1, 1, 1, 0], rows: ds.map(d => { const a = S.agg[d] || { sales: 0, cogs: 0, n: 0 }; return [dateShort(d) + ' 2026', dayName(d), a.sales.toFixed(2), (a.sales - a.cogs).toFixed(2), a.n, whoName(a.who || '')]; }) };
+  return '<svg viewBox="0 0 ' + Wd + ' ' + H + '" class="chart" role="img" aria-label="Daily sales for the last fourteen days and today so far">' + g + '</svg>';
+}
+function catChart() {
+  const cs = profitByCat(14), mx = Math.max.apply(null, cs.map(c => c.gp));
+  CH.cat = { name: 'gross-profit-by-category', cols: ['Category', 'Sales USD', 'Gross profit USD', 'Margin'], num: [0, 1, 1, 1], rows: cs.map(c => [c.name, c.rev.toFixed(2), c.gp.toFixed(2), pct(c.gp / c.rev)]) };
+  return '<div class="hbars">' + cs.map(c => '<div class="hb" tabindex="0" data-tip="' + esc(money(c.gp) + '|' + c.name + ', ' + pct(c.gp / c.rev) + ' margin on ' + money0(c.rev) + ' of sales') + '"><span>' + c.name + '</span><div class="trk"><i style="width:' + (100 * c.gp / mx).toFixed(1) + '%"></i></div><b>' + money0(c.gp) + '</b><em>' + pct(c.gp / c.rev, 0) + '</em></div>').join('') + '</div>';
+}
+function tenderChart() {
+  const t = tenderMix(14), keys = ['usd', 'zig', 'eco', 'card', 'credit'].filter(k => t[k] > 0.004), tot = keys.reduce((s, k) => s + t[k], 0) || 1;
+  CH.tender = { name: 'how-customers-paid', cols: ['Method', 'Amount USD', 'Share'], num: [0, 1, 1], rows: keys.map(k => [TNAME[k], t[k].toFixed(2), pct(t[k] / tot)]) };
+  return '<div class="segbar" role="img" aria-label="' + esc(keys.map(k => TNAME[k] + ' ' + pct(t[k] / tot, 0)).join(', ')) + '">' + keys.map(k => { const sh = t[k] / tot; return '<i class="s-' + k + '" style="flex:' + sh.toFixed(4) + '" tabindex="0" data-tip="' + esc(money(t[k]) + '|' + TNAME[k] + ', ' + pct(sh) + ' of sales') + '">' + (sh > 0.09 ? pct(sh, 0) : '') + '</i>'; }).join('') + '</div><ul class="legend">' + keys.map(k => '<li><i class="s-' + k + '"></i>' + TNAME[k] + '</li>').join('') + '</ul>';
+}
+function hourChart() {
+  const hs = hourly(), nm = niceMax(Math.max.apply(null, hs.map(h => Math.max(h.avg, h.today)))), Wd = 640, H = 200, L = 46, R = 10, T = 12, B = 28, pw = Wd - L - R, ph = H - T - B, slot = pw / hs.length, bw = 11, y0 = T + ph;
+  let g = '';
+  for (let t = 0; t <= nm.max; t += nm.step) { const y = y0 - ph * t / nm.max; g += '<line x1="' + L + '" x2="' + (Wd - R) + '" y1="' + y + '" y2="' + y + '" class="' + (t ? 'grid' : 'base') + '"/><text x="' + (L - 8) + '" y="' + (y + 4) + '" class="ax" text-anchor="end">' + (t ? '$' + t : '0') + '</text>'; }
+  hs.forEach((h, i) => {
+    const cx = L + slot * i + slot / 2;
+    g += '<path d="' + colPath(cx - bw - 1, y0 - ph * h.avg / nm.max, bw, y0) + '" class="bar ctx"/><path d="' + colPath(cx + 1, y0 - ph * h.today / nm.max, bw, y0) + '" class="bar"/>' +
+      '<text x="' + cx + '" y="' + (H - 9) + '" class="ax" text-anchor="middle">' + String(h.h).padStart(2, '0') + '</text><rect x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + ph + '" class="hit" tabindex="0" data-tip="' + esc(money(h.today) + ' today|' + String(h.h).padStart(2, '0') + ':00, usually ' + money(h.avg)) + '"/>';
+  });
+  CH.hours = { name: 'sales-by-hour', cols: ['Hour', 'Seven day average USD', 'Today USD'], num: [0, 1, 1], rows: hs.map(h => [String(h.h).padStart(2, '0') + ':00', h.avg.toFixed(2), h.today.toFixed(2)]) };
+  return '<svg viewBox="0 0 ' + Wd + ' ' + H + '" class="chart" role="img" aria-label="Sales by hour, today against the seven day average">' + g + '</svg><ul class="legend"><li><i class="s-ctx"></i>Seven day average</li><li><i class="s-usd"></i>Today</li></ul>';
+}
+function chartCard(k, title, sub, html, wide) {
+  const tb = !!U.a.tbl[k];
+  return '<article class="ccard' + (wide ? ' wide' : '') + '"><header><div><h3>' + title + '</h3><p>' + sub + '</p></div><div class="cc-a"><button class="icb' + (tb ? ' on' : '') + '" data-a="chartTbl" data-v="' + k + '" aria-pressed="' + tb + '" aria-label="' + (tb ? 'Show the chart' : 'Show as a table') + '">' + ic(tb ? 'chart' : 'table', 16) + '</button><button class="icb" data-a="chartCsv" data-v="' + k + '" aria-label="Download as CSV">' + ic('down', 16) + '</button></div></header>' + (tb ? tblHtml(CH[k]) : html) + '</article>';
+}
+function briefing() {
+  const d7 = closedDays(7), p7 = closedDays(14).slice(0, 7), s7 = sumSales(d7), sp = sumSales(p7), st = statements(), cs = cashierStats(14), worst = cs[0], ord = suggestedOrder();
+  const short = r2(S.cashups.slice(-14).reduce((s, c) => s + (c.v < 0 ? -c.v : 0), 0)), out = [];
+  out.push('Sales over the last seven days came to ' + money0(s7) + ', ' + (s7 >= sp ? 'up ' : 'down ') + Math.abs((s7 / sp - 1) * 100).toFixed(1) + '% on the seven before.');
+  out.push('Gross margin is ' + pct(st.gp / st.sales) + ', and after ' + money0(st.opex) + ' of expenses the period shows a profit of ' + money0(st.np) + '.');
+  if (worst && worst.v < -3) out.push('The largest leak is cash. Blind counts caught ' + money(short) + ' of shortages in fourteen days, ' + money(-worst.v) + ' of it on ' + whoName(worst.who) + "'s shifts.");
+  if (ord.lines.length) out.push(ord.lines.length + ' lines run out within two and a half days, led by ' + ord.lines[0].name + '.');
+  if (S.loan && S.loan.out > 0) out.push('Stock credit of ' + money(S.loan.principal) + ' is being repaid at 10% of daily sales, with ' + money(S.loan.out) + ' outstanding.');
+  return out;
+}
+/* ---------- answers computed from the record ---------- */
+const has = (q, re) => re.test(q);
+function answer(q0) {
+  const q = ' ' + q0.toLowerCase().replace(/[?.,!]/g, ' ') + ' ';
+  const prod = prods().find(p => p.kw.some(k => q.indexOf(' ' + k + ' ') >= 0));
+  if (prod && !has(q, /reorder|restock|order |run out|running out/)) {
+    const u7 = closedDays(7).reduce((s, d) => s + (prod.sold[d] || 0), 0), c = cover(prod);
+    return { text: prod.name + ': ' + Math.max(0, Math.round(prod.qty)) + ' on the shelf, selling ' + avgU(prod).toFixed(1) + ' a day' + (c === Infinity ? ', with no sales in the last week.' : ', which is ' + (c < 1 ? 'less than a day' : c.toFixed(1) + ' days') + ' of cover.') + ' It sells at ' + money(prod.price) + ' against a cost of ' + money(prod.cost) + ', a ' + pct(gmOf(prod)) + ' margin. Over the last seven days it brought in ' + money(u7 * prod.price) + ' and ' + money(u7 * (prod.price - prod.avg)) + ' of gross profit.',
+      data: { name: 'product-' + prod.id, cols: ['Product', 'Code', 'On hand', 'Units a day', 'Days of cover', 'Price', 'Cost', 'Margin', 'Units, 7 days', 'Gross profit, 7 days'], num: [0, 0, 1, 1, 1, 1, 1, 1, 1, 1], rows: [[prod.name, prod.code, Math.round(prod.qty), avgU(prod).toFixed(1), c === Infinity ? 'n/a' : c.toFixed(1), prod.price.toFixed(2), prod.cost.toFixed(2), pct(gmOf(prod)), u7, (u7 * (prod.price - prod.avg)).toFixed(2)]] } };
+  }
+  if (has(q, /short|steal|stole|theft|thief|variance|cashier|shrink/)) {
+    const cs = cashierStats(7);
+    return { text: 'Over the last seven closings, ' + cs.map(c => whoName(c.who) + ' worked ' + c.shifts + ' shifts and ' + (c.v < -0.5 ? 'came up ' + money(-c.v) + ' short in total, on ' + c.shortShifts + ' of them' : 'balanced within ' + money(Math.abs(c.v)))).join('. ') + '. Every count was blind, so nobody saw the expected figure before counting.',
+      data: { name: 'cashier-variance', cols: ['Cashier', 'Shifts', 'Shifts short', 'Total variance USD'], num: [0, 1, 1, 1], rows: cs.map(c => [whoName(c.who), c.shifts, c.shortShifts, c.v.toFixed(2)]) } };
+  }
+  if (has(q, /reorder|restock|order |run out|running out|low stock|buy/)) {
+    const o = suggestedOrder(); if (!o.lines.length) return { text: 'Nothing runs out within two and a half days at the current pace.' };
+    return { text: o.lines.length + ' lines need ordering, worth ' + money(o.total) + ' at last cost. The most urgent is ' + o.lines[0].name + ', with ' + o.lines[0].left + ' left. The order is already built on the Restock tab of the phone.',
+      data: { name: 'suggested-order', cols: ['Product', 'On hand', 'Days of cover', 'Order qty', 'Cost USD'], num: [0, 1, 1, 1, 1], rows: o.lines.map(l => [l.name, l.left, l.cover.toFixed(1), l.qty, l.v.toFixed(2)]) } };
+  }
+  if (has(q, /best|top|most profit|earn|bestsell|best sell|popular/)) {
+    const t = profitByProduct(7).slice(0, 8);
+    return { text: 'Over the last seven days ' + t[0].p.name + ' earned the most gross profit, ' + money(t[0].gp) + ', followed by ' + t[1].p.name + ' and ' + t[2].p.name + '. Busy is not the same as profitable, so this is ranked by profit, not by units.',
+      data: { name: 'top-earners', cols: ['Product', 'Units', 'Sales USD', 'Gross profit USD', 'Margin'], num: [0, 1, 1, 1, 1], rows: t.map(x => [x.p.name, x.u, x.rev.toFixed(2), x.gp.toFixed(2), pct(x.gp / x.rev)]) } };
+  }
+  if (has(q, /dead|slow|not moving|not selling|worst|stuck/)) {
+    const d = deadStock(); if (!d.length) return { text: 'Every line with stock has sold in the last fourteen days.' };
+    return { text: d.length + ' lines have not sold in fourteen days, tying up ' + money(d.reduce((s, p) => s + p.qty * p.avg, 0)) + ': ' + d.map(p => p.name).join(' and ') + '.' + (S.markdown ? ' They are marked down 20%.' : ' The Inbox can mark them down in one tap.'),
+      data: { name: 'dead-stock', cols: ['Product', 'On hand', 'Value at cost USD', 'Shelf price'], num: [0, 1, 1, 1], rows: d.map(p => [p.name, Math.round(p.qty), (p.qty * p.avg).toFixed(2), p.price.toFixed(2)]) } };
+  }
+  if (has(q, /pay |paid|ecocash|zig|swipe|tender|currenc|method/)) {
+    const t = tenderMix(14), tot = Object.values(t).reduce((s, x) => s + x, 0), ks = Object.keys(t).filter(k => t[k] > 0.004).sort((a, b) => t[b] - t[a]);
+    return { text: ks.map(k => TNAME[k] + ' ' + pct(t[k] / tot, 0)).join(', ') + '. ZiG is recorded at the shop rate of ' + RATE.toFixed(2) + ', stamped on each sale and never recalculated afterwards.', data: CH.tender };
+  }
+  if (has(q, /busiest|busy|peak|hour|staff|quiet/)) {
+    const hs = hourly(), pk = hs.slice().sort((a, b) => b.avg - a.avg)[0], lo = hs.slice().sort((a, b) => a.avg - b.avg)[0];
+    return { text: 'The busiest hour is ' + String(pk.h).padStart(2, '0') + ':00, averaging ' + money(pk.avg) + '. The quietest is ' + String(lo.h).padStart(2, '0') + ':00 at ' + money(lo.avg) + '. If a second pair of hands is needed, the first hour is where it pays.', data: CH.hours };
+  }
+  if (has(q, /score|qualif|borrow|loan|credit limit|lend/)) {
+    const sc = score(), o = creditOffer();
+    return { text: 'The score is ' + sc.total + ' of 100, which is ' + sc.band.toLowerCase() + '. The weakest part is ' + sc.parts.slice().sort((a, b) => a.pts / a.max - b.pts / b.max)[0].label.toLowerCase() + '. ' + (S.loan && S.loan.out > 0 ? money(S.loan.out) + ' of stock credit is still being repaid.' : o.ok ? SHOP.wholesaler + ' would supply up to ' + money0(o.limit) + ' of stock on credit today.' : o.reason),
+      data: { name: 'score', cols: ['Part', 'Points', 'Out of', 'Why'], num: [0, 1, 1, 0], rows: sc.parts.map(p => [p.label, p.pts, p.max, p.why]) } };
+  }
+  if (has(q, /owe|liabil|change credit|debt|payable/)) {
+    const cl = r2(-(S.bal[2000] || 0)), sc = r2(-(S.bal[2100] || 0));
+    return { text: 'The shop owes ' + money(r2(cl + sc)) + ' in total: ' + money(cl) + ' of change credit held by customers on their phone numbers, and ' + money(sc) + ' of stock credit to ' + SHOP.wholesaler + '.',
+      data: { name: 'liabilities', cols: ['Owed to', 'Amount USD'], num: [0, 1], rows: Object.keys(S.credits).filter(k => S.credits[k] > 0.004).map(k => ['Customer ' + k, S.credits[k].toFixed(2)]).concat([[SHOP.wholesaler + ', stock credit', sc.toFixed(2)]]) } };
+  }
+  if (has(q, /cash|drawer|safe|bank|money do i have|how much money/)) {
+    const rows = CASHACC.map(a => [ACC[a], (S.bal[a] || 0).toFixed(2)]), tot = r2(CASHACC.reduce((s, a) => s + (S.bal[a] || 0), 0));
+    return { text: 'Cash and bank stand at ' + money(tot) + '. ' + money(S.bal[1040] || 0) + ' is in the safe, ' + money(r2((S.bal[1000] || 0) + (S.bal[1010] || 0))) + ' in the drawer, and ' + money(r2((S.bal[1020] || 0) + (S.bal[1050] || 0))) + ' in EcoCash and the bank.', data: { name: 'cash-position', cols: ['Account', 'Balance USD'], num: [0, 1], rows } };
+  }
+  if (has(q, /tax|zimra|council|licen|proof|turnover|landlord/)) {
+    const ds = closedDays(14), v = verifyChain();
+    return { text: 'Turnover for the last fourteen trading days is ' + money(sumSales(ds)) + ', across ' + v.n.toLocaleString('en-US') + ' chained entries with no break. The shop is in presumptive mode, so nothing goes to ZIMRA from here. The proof pack is under More on the phone, and the tax figure itself should come from ZIMRA\'s current schedule.',
+      data: { name: 'turnover', cols: ['Date', 'Sales USD'], num: [0, 1], rows: ds.map(d => [dateShort(d) + ' 2026', S.agg[d].sales.toFixed(2)]) } };
+  }
+  if (has(q, /price|reprice|increase|markup|mark up/)) {
+    const t = prods().filter(p => p.w && avgU(p) > 0).sort((a, b) => gmOf(a) - gmOf(b)).slice(0, 6);
+    return { text: 'The thinnest margins are on ' + t.slice(0, 3).map(p => p.name + ' at ' + pct(gmOf(p), 0)).join(', ') + '. The table shows the shelf price that would restore 15%. Airtime margins are set by the network, so treat that line as traffic, not profit.',
+      data: { name: 'thin-margins', cols: ['Product', 'Price', 'Cost', 'Margin', 'Price for 15%'], num: [0, 1, 1, 1, 1], rows: t.map(p => [p.name, p.price.toFixed(2), p.cost.toFixed(2), pct(gmOf(p)), targetPrice(p).toFixed(2)]) } };
+  }
+  if (has(q, /profit|margin|making money|net|income|expense|loss/)) {
+    const st = statements();
+    return { text: 'Yes. From ' + st.period + ' the shop sold ' + money(st.sales) + ' and kept ' + money(st.gp) + ' after the cost of the goods, a ' + pct(st.gp / st.sales) + ' gross margin. Expenses of ' + money(st.opex) + ' leave a profit of ' + money(st.np) + '. The full statements are in the Excel pack.',
+      data: { name: 'income-statement', cols: ['Line', 'USD'], num: [0, 1], rows: st.is.filter(r => r.t !== 'h').map(r => [r.label, r.v.toFixed(2)]) } };
+  }
+  if (has(q, /yesterday/)) {
+    const r = S.cashups[S.cashups.length - 1];
+    return { text: dayName(r.day) + ' closed at ' + money(r.sales) + ' from ' + r.n + ' sales, with ' + money(r.sales - r.cogs) + ' of gross profit. ' + whoName(r.who) + "'s till " + (r.v < -0.5 ? 'was short ' + money(-r.v) + '.' : 'balanced.'), data: CH.trend };
+  }
+  if (has(q, /week|trend|growing|grow|last 7|seven|fortnight|compare/)) {
+    const d7 = closedDays(7), p7 = closedDays(14).slice(0, 7), s7 = sumSales(d7), sp = sumSales(p7);
+    return { text: 'The last seven days took ' + money(s7) + ' against ' + money(sp) + ' the week before, ' + (s7 >= sp ? 'up ' : 'down ') + Math.abs((s7 / sp - 1) * 100).toFixed(1) + '%. Fridays and Saturdays run about a quarter above a weekday.', data: CH.trend };
+  }
+  if (has(q, /today|so far|now|how are we|how is|doing|sales|sold|made|took|revenue/)) {
+    const a = aggOf(S.day), lw = S.agg[S.day - 7];
+    return { text: 'So far today the till has taken ' + money(a.sales) + ' from ' + a.n + ' sales, with ' + money(a.sales - a.cogs) + ' of gross profit.' + (lw ? ' Last ' + dayName(S.day) + ' closed at ' + money(lw.sales) + '.' : ''), data: CH.hours };
+  }
+  return null;
+}
+function snapshot() {
+  const st = statements(), sc = score();
+  return { shop: SHOP.name, place: SHOP.place, now: dateLong(S.day) + ' ' + timeStr(S.clock), currency: 'USD', shopRateZiGPerUSD: RATE, period: st.period,
+    statements: { sales: st.sales, costOfSales: st.cogs, grossProfit: st.gp, operatingExpenses: st.opex, profit: st.np, totalAssets: st.ta, totalLiabilities: st.tl, equity: st.te, cashAndBank: st.closing, inventory: S.bal[1200] || 0 },
+    days: closedDays(14).concat([S.day]).map(d => { const a = S.agg[d] || {}; const c = S.cashups.find(x => x.day === d); return { date: dayName(d).slice(0, 3) + ' ' + dateShort(d), sales: a.sales || 0, grossProfit: r2((a.sales || 0) - (a.cogs || 0)), salesCount: a.n || 0, cashier: whoName(a.who || ''), tillVariance: c ? c.v : 'open' }; }),
+    products: prods().map(p => ({ name: p.name, category: CATS[p.cat], price: p.price, cost: p.cost, onHand: Math.round(p.qty), unitsPerDay: +avgU(p).toFixed(1), daysCover: cover(p) === Infinity ? null : +cover(p).toFixed(1) })),
+    findings: findings().map(f => f.title + '. ' + f.detail), score: { total: sc.total, parts: sc.parts.map(p => p.label + ' ' + p.pts + '/' + p.max) },
+    paymentMix14Days: tenderMix(14), changeCreditOwedToCustomers: r2(-(S.bal[2000] || 0)), stockCredit: S.loan ? { lender: SHOP.wholesaler, borrowed: S.loan.principal, outstanding: S.loan.out, repayment: '10% of daily sales' } : 'none',
+    suggestedOrder: suggestedOrder().lines.map(l => l.name + ' x' + l.qty) };
+}
+function askClaude(q, msg) {
+  const hist = U.a.msgs.filter(m => m !== msg && m.text).slice(-5, -1).map(m => (m.r === 'u' ? 'Owner: ' : 'Analyst: ') + m.text).join('\n');
+  const prompt = 'You are the analyst built into Paybus, a till and ledger used by a small shop in Harare, Zimbabwe. Answer the owner\'s question using only the figures in DATA, which the ledger computed. Never invent or estimate a figure. If DATA does not hold what is needed, say so in one sentence and suggest a question you can answer. Be direct and practical, like a trusted accountant. Reply in the language the owner used. Plain text only, no markdown, no lists, at most 90 words. Write money as $0.00.\n\nDATA:\n' + JSON.stringify(snapshot()) + (hist ? '\n\nEARLIER IN THIS CHAT:\n' + hist : '') + '\n\nOWNER\'S QUESTION: ' + q;
+  SAMPLE(prompt, { cache: false, onText: o => { msg.text = o.text; const el = document.getElementById('m' + msg.id); if (el) { el.textContent = o.text; const log = document.getElementById('chatlog'); if (log) log.scrollTop = log.scrollHeight; } } })
+    .then(res => { msg.text = (res && res.text) || msg.text || 'No answer came back. Try asking again.'; }, err => {
+      const c = err && err.code; if (c === 'not_granted' || c === 'unavailable' || c === 'capability_disabled') SAMPLE = null;
+      msg.src = 'none'; msg.text = c === 'rate_limited' ? 'Claude is busy right now. Ask again in a moment, or try one of the questions below.' : 'Open questions need Claude, which is not available in this view. The questions below are answered straight from the record.';
+    }).then(() => { msg.busy = false; U.a.busy = false; U.a.toEnd = true; render(); });
+}
+const SUGG = ['How are we doing today?', 'Who was short this week?', 'What should I reorder?', 'What earns me the most?', 'How do customers pay?', 'Am I making a profit?', 'How much cash do I have?', 'When are we busiest?'];
+function chatHtml() {
+  if (!U.a.msgs.length) U.a.msgs.push({ r: 'a', id: 0, src: 'hello', text: 'Ask anything about the shop in plain words. I read the same record the till writes, so every figure can be traced to a receipt.' });
+  const ms = U.a.msgs.map(m => m.r === 'u' ? '<div class="msg u"><p>' + esc(m.text) + '</p></div>'
+    : '<div class="msg a"><span class="src">' + (m.src === 'claude' ? ic('spark', 13) + 'Written by Claude from ledger figures' : m.src === 'ledger' ? ic('check', 13) + 'Computed from the record' : 'Paybus analyst') + '</span><p id="m' + m.id + '" class="' + (m.busy && !m.text ? 'think' : '') + '">' + (m.busy && !m.text ? 'Reading the record' : esc(m.text)) + '</p>' + (m.data && !m.busy ? tblHtml({ cols: m.data.cols, rows: m.data.rows.slice(0, 8), num: m.data.num }) + (m.data.rows.length > 8 ? '<p class="mute sm">' + (m.data.rows.length - 8) + ' more rows in the download.</p>' : '') : '') +
+      (m.src === 'ledger' || m.src === 'claude' ? '<div class="msg-a">' + (m.data ? '<button class="lnk" data-a="msgCsv" data-v="' + m.id + '">' + ic('down', 14) + 'CSV</button>' : '') + '<button class="lnk" data-a="msgCopy" data-v="' + m.id + '">' + ic('copy', 14) + 'Copy</button></div>' : '') + '</div>').join('');
+  return '<aside class="chat"><header><h2 class="serif">Ask your shop</h2><span class="status ' + (SAMPLE ? 'on' : '') + '">' + (SAMPLE ? 'Claude connected for open questions' : 'Answering from the record') + '</span></header><div class="log" id="chatlog" data-keep="chatlog" aria-live="polite">' + ms + '</div>' +
+    '<div class="sugg">' + SUGG.map((s, i) => '<button class="chipb" data-a="ask" data-v="' + i + '">' + s + '</button>').join('') + '</div>' +
+    '<div class="askrow"><label for="chatq" class="sr">Your question</label><input id="chatq" autocomplete="off" placeholder="Ask about sales, stock, cash or staff" value="' + esc(U.f.chatq || '') + '"><button class="send" data-a="ask" aria-label="Send question"' + (U.a.busy ? ' disabled' : '') + '>' + ic('send', 18) + '</button></div><p class="fine">The ledger does the arithmetic. A language model only writes the sentence, and only for questions the ledger has no rule for.</p></aside>';
+}
+VIEWS.analyst = () => {
+  const st = statements(), d7 = closedDays(7), p7 = closedDays(14).slice(0, 7), s7 = sumSales(d7), sp = sumSales(p7), ch = sp ? s7 / sp - 1 : 0;
+  const short = r2(S.cashups.slice(-14).reduce((s, c) => s + (c.v < 0 ? -c.v : 0), 0));
+  const trend = trendChart(), cat = catChart(), ten = tenderChart(), hrs = hourChart();
+  const tile = (l, v, s, cls) => '<div class="kpi"><span>' + l + '</span><b>' + v + '</b><em class="' + (cls || '') + '">' + s + '</em></div>';
+  const x = (v, l, d) => '<button class="xrow" data-a="exp" data-v="' + v + '"><span><b>' + l + '</b><em>' + d + '</em></span>' + ic('down', 18) + '</button>';
+  return '<div class="desk"><section class="an" data-keep="an"><header class="an-h"><div><h1 class="serif">Analyst</h1><p>' + esc(SHOP.name) + ', ' + st.period + ', in USD</p></div><div class="an-x"><button class="btn ink sm" data-a="exp" data-v="xlsx">' + ic('down', 15) + 'Excel pack</button><button class="btn ghost sm" data-a="exp" data-v="board">' + ic('down', 15) + 'Board pack</button></div></header>' +
+    '<div class="kpis">' + tile('Sales, last 7 days', num(s7, 'kS7', 'usd0'), (ch >= 0 ? 'Up ' : 'Down ') + Math.abs(ch * 100).toFixed(1) + '% on the week before', ch >= 0 ? 'pos' : 'neg') + tile('Gross margin', pct(st.gp / st.sales), money0(st.gp) + ' on ' + money0(st.sales) + ' of sales') + tile('Profit for the period', num(st.np, 'kNp', 'usd0'), 'After ' + money0(st.opex) + ' of expenses') + tile('Shortages caught', money(short), pct(short / st.sales, 2) + ' of sales, by blind counts', 'neg') + '</div>' +
+    '<article class="brief"><h3>This week, in four sentences</h3>' + briefing().map(s => '<p class="serif">' + esc(s) + '</p>').join('') + '</article>' +
+    '<div class="charts">' + chartCard('trend', 'Daily sales', 'Fourteen closed days and today so far, USD', trend, true) + chartCard('cat', 'Gross profit by category', 'Last fourteen days, with margin', cat) + chartCard('tender', 'How customers paid', 'Share of sales, last fourteen days and today', ten) + chartCard('hours', 'Sales by hour', 'Today against the seven day average, USD', hrs, true) + '</div>' +
+    '<section class="exports"><h3>Take it with you</h3><div class="xgrid">' + x('xlsx', 'Statements, Excel workbook', 'Income, position, cash flows, trial balance, general ledger, stock') + x('board', 'Board pack, printable page', 'Briefing, key figures and all four statements') + x('ledger', 'General ledger, CSV', 'Every journal line with its fingerprint') + x('products', 'Sales by product, CSV', 'Units, sales and gross profit, 14 days') + x('stock', 'Stock valuation, CSV', 'On hand at weighted average cost') + '</div></section></section>' + chatHtml() + '</div>';
+};
+A.chartTbl = v => { U.a.tbl[v] = !U.a.tbl[v]; };
+A.chartCsv = v => { const d = CH[v]; saveFile('paybus-' + d.name + '.csv', csv(d.cols, d.rows), csv(d.cols, d.rows)); return false; };
+A.msgCsv = v => { const m = U.a.msgs.find(x => x.id === +v); if (m && m.data) { const t = csv(m.data.cols, m.data.rows); saveFile('paybus-' + m.data.name + '.csv', t, t); } return false; };
+A.msgCopy = v => { const m = U.a.msgs.find(x => x.id === +v); if (m) copyText(m.text + (m.data ? '\n\n' + csv(m.data.cols, m.data.rows) : '')); return false; };
+A.ask = v => {
+  if (U.a.busy) return false;
+  const q = (v != null && v !== '' ? SUGG[+v] : (U.f.chatq || '')).trim(); if (!q) return false;
+  U.a.seq = (U.a.seq || 0) + 1; U.a.msgs.push({ r: 'u', text: q.slice(0, 400) }); U.f.chatq = ''; U.a.toEnd = true; U.a.focus = v == null || v === '';
+  if (U.view !== 'analyst') A.view('analyst');
+  VIEWS.analyst(); // refresh chart data the answers may cite
+  const a = answer(q), id = U.a.seq;
+  if (a) U.a.msgs.push({ r: 'a', id, src: 'ledger', text: a.text, data: a.data || null });
+  else if (SAMPLE) { const msg = { r: 'a', id, src: 'claude', text: '', busy: true }; U.a.msgs.push(msg); U.a.busy = true; askClaude(q.slice(0, 400), msg); }
+  else U.a.msgs.push({ r: 'a', id, src: 'none', text: 'I do not have a rule for that question yet. Open questions are answered by Claude on the published page. Here I can answer about sales, profit, cash, stock, reordering, staff shortages, payment methods, busy hours, the score, what the shop owes, and any product by name.' });
+};
+/* ---------- exports ---------- */
+function saveFile(filename, data, text) {
+  const fallback = () => { if (text) U.over = { k: 'export', name: filename, text }; else toast('Saving this file works on the published page.', 'warn'); render(); };
+  if (!DL) return fallback();
+  DL.save({ filename, data }).then(() => { toast('Saved ' + filename); render(); }, err => { if (err && err.code === 'declined') { toast('Download cancelled'); render(); } else fallback(); });
+}
+function ledgerRows() { const rows = []; S.entries.forEach(e => e.lines.forEach(l => rows.push([e.n, dateShort(e.day) + ' 2026', timeStr(e.ts), e.type, e.memo, whoName(e.who), l[0], ACC[l[0]], l[1] ? l[1].toFixed(2) : '', l[2] ? l[2].toFixed(2) : '', e.h]))); return rows; }
+const LCOLS = ['Entry', 'Date', 'Time', 'Type', 'Reference', 'Recorded by', 'Account', 'Account name', 'Debit', 'Credit', 'Fingerprint'];
+function stockRows() { return prods().filter(p => p.qty > 0).map(p => [p.code, p.name, CATS[p.cat], Math.round(p.qty), p.avg.toFixed(4), (p.qty * p.avg).toFixed(2), p.price.toFixed(2)]); }
+function productRows() { return profitByProduct(14).map(x => [x.p.code, x.p.name, CATS[x.p.cat], x.u, x.rev.toFixed(2), x.gp.toFixed(2), pct(x.gp / x.rev)]); }
+function docShell(title, body) {
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>body{font:15px/1.55 Georgia,"Times New Roman",serif;color:#13161a;max-width:760px;margin:40px auto;padding:0 24px}h1{font-size:30px;font-weight:500;margin:0 0 4px}h2{font-size:19px;font-weight:500;margin:36px 0 2px;padding-top:18px;border-top:1px solid #13161a}.s{color:#666c75;font:13px/1.4 Helvetica,Arial,sans-serif;margin:0 0 14px}table{width:100%;border-collapse:collapse;font:13.5px/1.3 Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}td,th{padding:6px 0;text-align:left;border-bottom:1px solid #e4e0d7}.r{text-align:right}.sh td{font-weight:700;padding-top:16px;border-bottom:1px solid #13161a}.ss td{font-weight:700}.st td{font-weight:700;border-top:1px solid #13161a;border-bottom:3px double #13161a}em{display:block;font-style:normal;color:#666c75;font-size:12px}.code{color:#666c75;margin-right:8px}.k{display:flex;gap:28px;flex-wrap:wrap;margin:18px 0}.k div{font:13px Helvetica,Arial,sans-serif;color:#666c75}.k b{display:block;font:500 24px Georgia,serif;color:#13161a}.n{font:12.5px/1.5 Helvetica,Arial,sans-serif;color:#666c75;margin-top:28px}@media print{body{margin:0}}</style></head><body>' + body + '</body></html>';
+}
+function boardPack() {
+  const st = statements(), sc = score(), f = findings();
+  return docShell('Paybus board pack, ' + SHOP.name, '<h1>' + esc(SHOP.name) + '</h1><p class="s">Board pack for the period ' + st.period + '. Prepared by Paybus from ' + S.entries.length.toLocaleString('en-US') + ' chained entries. Presented in USD.</p><div class="k"><div><b>' + money0(st.sales) + '</b>Sales</div><div><b>' + pct(st.gp / st.sales) + '</b>Gross margin</div><div><b>' + money0(st.np) + '</b>Profit for the period</div><div><b>' + sc.total + '</b>Paybus score</div></div>' +
+    briefing().map(s => '<p>' + esc(s) + '</p>').join('') + '<h2>Findings, by money at stake</h2><table>' + f.map(x => '<tr><td>' + esc(x.title) + '<em>' + esc(x.detail) + '</em></td><td class="r">' + money(x.money) + '</td></tr>').join('') + '</table>' +
+    '<h2>Income statement</h2><p class="s">For the period ' + st.period + '</p>' + stmHtml(st.is) + '<h2>Statement of financial position</h2><p class="s">As at ' + st.asAt + '</p>' + stmHtml(st.bs) + '<h2>Statement of cash flows</h2><p class="s">For the period ' + st.period + ', direct method</p>' + stmHtml(st.cf) + '<h2>Trial balance</h2><p class="s">As at ' + st.asAt + '</p>' + tbHtml(st) +
+    '<p class="n">Basis of preparation. Generated automatically from the Paybus record, in which every transaction posts a balanced journal and no entry is edited or deleted. Inventory is carried at weighted average cost. ZiG receipts are translated at the shop rate stamped on each transaction. Card settlements are recognised as cash when received. These statements are management information on demonstration data. They have not been audited and the accounting policies should be confirmed by a registered public accountant.</p>');
+}
+function proofPack() {
+  const ds = closedDays(14), v = verifyChain(), last = S.entries[S.entries.length - 1];
+  return docShell('Proof of turnover, ' + SHOP.name, '<h1>Proof of turnover</h1><p class="s">' + esc(SHOP.name) + ', ' + esc(SHOP.place) + '. Presumptive mode. Issued ' + dateLong(S.day) + ' at ' + timeStr(S.clock) + '.</p><table><tr class="sh"><td>Trading day</td><td class="r">Sales, USD</td></tr>' + ds.map(d => '<tr><td>' + dayName(d) + ' ' + dateShort(d) + ' 2026</td><td class="r">' + acct(S.agg[d].sales) + '</td></tr>').join('') + '<tr class="st"><td>Turnover, ' + ds.length + ' trading days</td><td class="r">' + acct(sumSales(ds)) + '</td></tr></table>' +
+    '<p class="n">Drawn from a record of ' + v.n.toLocaleString('en-US') + ' entries, each chained to the one before it. Chain check: ' + (v.ok ? 'unbroken' : 'broken') + '. Latest fingerprint: ' + last.h + '. This document shows recorded turnover only. It is not a tax computation and not a fiscal tax invoice.</p>');
+}
+function loadXlsx() { return window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = () => ok(); s.onerror = () => no(new Error('load')); document.head.appendChild(s); }); }
+function workbook() {
+  const X = window.XLSX, wb = X.utils.book_new(), st = statements();
+  const add = (name, aoa, w) => { const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = w.map(c => ({ wch: c })); X.utils.book_append_sheet(wb, ws, name); };
+  const head = (t, s) => [[SHOP.name], [t], [s + ', in USD'], []];
+  const body = rows => rows.map(r => r.t === 'h' ? [r.label] : [r.label, r.v]);
+  add('Income statement', head('Income statement', 'For the period ' + st.period).concat(body(st.is)), [38, 14]);
+  add('Financial position', head('Statement of financial position', 'As at ' + st.asAt).concat(body(st.bs)), [38, 14]);
+  add('Cash flows', head('Statement of cash flows', 'For the period ' + st.period).concat(body(st.cf)), [38, 14]);
+  add('Trial balance', head('Trial balance', 'As at ' + st.asAt).concat([['Account', 'Name', 'Debit', 'Credit']], st.tb.map(x => [x.a, x.label, x.dr || null, x.cr || null]), [['', 'Totals', st.tdr, st.tcr]]), [10, 34, 14, 14]);
+  add('General ledger', [LCOLS].concat(ledgerRows().map(r => [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8] === '' ? null : +r[8], r[9] === '' ? null : +r[9], r[10]])), [8, 12, 7, 10, 30, 12, 9, 28, 11, 11, 12]);
+  add('Stock valuation', [['Code', 'Product', 'Category', 'On hand', 'Average cost', 'Value', 'Shelf price']].concat(stockRows().map(r => [r[0], r[1], r[2], +r[3], +r[4], +r[5], +r[6]])), [10, 32, 16, 9, 12, 11, 11]);
+  add('Daily sales', [CH.trend ? CH.trend.cols : []].concat(CH.trend ? CH.trend.rows.map(r => [r[0], r[1], +r[2], +r[3], +r[4], r[5]]) : []), [14, 12, 12, 16, 16, 12]);
+  return X.write(wb, { bookType: 'xlsx', type: 'array' });
+}
+A.exp = v => {
+  const day = dateShort(S.day).replace(' ', '-') + '-2026';
+  if (v === 'ledger') { const t = csv(LCOLS, ledgerRows()); saveFile('paybus-general-ledger-' + day + '.csv', t, t); }
+  else if (v === 'products') { const t = csv(['Code', 'Product', 'Category', 'Units', 'Sales USD', 'Gross profit USD', 'Margin'], productRows()); saveFile('paybus-sales-by-product-' + day + '.csv', t, t); }
+  else if (v === 'stock') { const t = csv(['Code', 'Product', 'Category', 'On hand', 'Average cost', 'Value USD', 'Shelf price'], stockRows()); saveFile('paybus-stock-valuation-' + day + '.csv', t, t); }
+  else if (v === 'board') { const t = boardPack(); saveFile('paybus-board-pack-' + day + '.html', t, t); }
+  else if (v === 'proof') { const t = proofPack(); saveFile('paybus-proof-of-turnover-' + day + '.html', t, t); }
+  else if (v === 'xlsx') {
+    if (!DL) { toast('The Excel pack saves from the published page. Here is the trial balance to copy instead.', 'warn'); const st = statements(); U.over = { k: 'export', name: 'Trial balance', text: csv(['Account', 'Name', 'Debit', 'Credit'], st.tb.map(x => [x.a, x.label, x.dr ? x.dr.toFixed(2) : '', x.cr ? x.cr.toFixed(2) : ''])) }; return; }
+    toast('Building the workbook'); VIEWS.analyst();
+    loadXlsx().then(() => saveFile('paybus-statements-' + day + '.xlsx', workbook(), null), () => { toast('The spreadsheet library did not load. Try the CSV exports.', 'warn'); render(); });
+  }
+  return v === 'xlsx' ? undefined : false;
+};
+/* ============================================================
+   THE NETWORK: what the same record is worth to everyone who
+   has been blind to this shop. Simulated beyond the one till.
+   ============================================================ */
+const SUBURBS = [
+  ['Glen View', 0.19, 0.72, 38], ['Budiriro', 0.08, 0.57, 41], ['Highfield', 0.42, 0.63, 36], ['Mbare', 0.53, 0.50, 44], ['Kuwadzana', 0.09, 0.36, 33], ['Warren Park', 0.40, 0.31, 18],
+  ['Mufakose', 0.23, 0.50, 24], ['Dzivarasekwa', 0.18, 0.17, 22], ['Glen Norah', 0.33, 0.80, 27], ['Chitungwiza', 0.63, 0.88, 52], ['Epworth', 0.76, 0.62, 31], ['Mabvuku', 0.84, 0.36, 17],
+  ['Tafara', 0.94, 0.47, 12], ['Hatfield', 0.62, 0.66, 6], ['Waterfalls', 0.49, 0.76, 8], ['Kambuzuma', 0.30, 0.36, 3]
+];
+const NPROD = [['oil', 'Cooking oil'], ['bread', 'Bread'], ['meal', 'Roller meal'], ['mazoe', 'Mazoe'], ['sugar', 'Sugar']];
+function hashf(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; }
+function demand(id) {
+  const p = S.P[id], per = p.w * SCALE * 0.82, mine = p.sold[S.day] || 0;
+  return SUBURBS.map(([name, x, y, shops]) => { const f = 0.7 + 0.6 * hashf(name + id), u = Math.round(shops * per * f * 0.62) + (name === 'Glen View' ? mine : 0); return { name, x, y, shops, u, out: Math.round(4 + 14 * hashf(id + name)), price: r2(p.price * (0.94 + 0.14 * hashf(name + 'p' + id))) }; });
+}
+VIEWS.network = () => {
+  const fresh = U.n.fresh; U.n.fresh = false;
+  const e = S.lastSale, fx = effects(e), st = statements(), sc = score(), o = creditOffer();
+  const feed = S.entries.slice(-11).reverse().map((x, i) => { const l = entryLabel(x); return '<tr class="' + (fresh && i === 0 ? 'new' : '') + '"><td class="mono dim">#' + x.n + '</td><td class="mono dim">' + timeStr(x.ts) + '</td><td><b>' + esc(l[0]) + '</b> ' + esc(l[1]) + '</td><td class="r">' + esc(l[2]) + '</td><td class="mono fpr">' + x.h + '</td></tr>'; }).join('');
+  const dm = demand(U.n.prod), mx = Math.max.apply(null, dm.map(d => d.u)), tot = dm.reduce((s, d) => s + d.u, 0), top = dm.slice().sort((a, b) => b.u - a.u), Wd = 640, H = 430;
+  const inSale = e.meta.items.some(i => i.id === U.n.prod);
+  let map = '<line x1="20" y1="' + (H * 0.44) + '" x2="' + (Wd - 20) + '" y2="' + (H * 0.44) + '" class="mgrid"/><line x1="' + (Wd * 0.55) + '" y1="16" x2="' + (Wd * 0.55) + '" y2="' + (H - 16) + '" class="mgrid"/><circle cx="' + (Wd * 0.55) + '" cy="' + (H * 0.44) + '" r="3" class="cbd"/><text x="' + (Wd * 0.55 + 8) + '" y="' + (H * 0.44 - 8) + '" class="mlab">City centre</text>';
+  dm.forEach(d => {
+    const cx = 30 + d.x * (Wd - 70), cy = 22 + d.y * (H - 70), r = 5 + 21 * Math.sqrt(d.u / mx), gv = d.name === 'Glen View';
+    map += (gv ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 5) + '" class="gv' + (fresh && inSale ? ' pulse' : '') + '"/>' : '') + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" class="bub" tabindex="0" data-tip="' + esc(d.u.toLocaleString('en-US') + ' units today|' + d.name + ', ' + d.shops + ' shops, shelf price around ' + money(d.price) + ', ' + d.out + '% out of stock') + '"/><text x="' + cx + '" y="' + (cy + r + 14) + '" class="mlab' + (gv ? ' on' : '') + '" text-anchor="middle">' + d.name + '</text>';
+  });
+  const steps = [
+    ['The till builds the order', o.order.lines.length ? o.order.lines.length + ' lines, ' + money(o.order.total) + ', from days of cover' : S.loan ? 'Delivered: ' + money(S.loan.order) : 'Nothing running low right now', !!S.loan || o.order.lines.length > 0],
+    ['She shares her score, by choice', S.consent.wholesaler ? 'Score ' + sc.total + ' visible to ' + SHOP.wholesaler : 'Sharing is switched off on her phone', S.consent.wholesaler],
+    ['The wholesaler supplies on credit', S.loan ? money(S.loan.principal) + ' including a 3% fee' : o.ok ? 'Offer waiting: up to ' + money0(o.limit) : 'No offer yet', !!S.loan],
+    ['Stock lands, the payable is on her books', S.loan ? 'Inventory ' + money(S.bal[1200] || 0) + ', supplier credit ' + money(-(S.bal[2100] || 0)) : 'Posted the moment she accepts', !!S.loan],
+    ['Repaid from takings at each closing', S.loan ? (S.loan.paid.length ? money(r2(S.loan.principal - S.loan.out)) + ' repaid over ' + S.loan.paid.length + (S.loan.paid.length === 1 ? ' closing' : ' closings') + ', ' + money(S.loan.out) + ' to go' : 'First repayment tonight: 10% of the day') : '10% of each day\'s sales, automatically', !!(S.loan && S.loan.paid.length)]
+  ];
+  const model = [['The shop', 'A till that runs the shop and writes the record', '$15 a till each month', 'V1'], ['Payment partner', 'Card and mobile money inside the tender screen, on a partner licence', 'Share of the fee', 'V1.1'], ['Wholesalers', 'Orders that arrive built, from shops they can now see', 'About 2% of order value', 'V2'], ['Manufacturers', 'Sell-through by suburb, product and price', 'Annual data licence', 'V2'], ['Stock credit', 'Underwriting from the record, funded by the wholesaler or a lender', 'Share of the 3% fee', 'V2'], ['Accounting and payroll', 'Statements and payslips from the same record', 'Added to the subscription', 'V3']];
+  return '<div class="net"><header class="net-h"><div><h1 class="serif">The same sale, seen by everyone who needs it</h1><p>A tuckshop writes one entry. Her books, her wholesaler and her lender each read it, and only with her consent.</p></div><ul class="net-k"><li><b>' + num(S.entries.length, 'nE', 'int') + '</b>entries, one chain</li><li><b>' + acct(st.tdr) + '</b>debits equal credits</li><li><b class="gold">' + sc.total + '</b>Paybus score</li></ul></header>' +
+    '<section class="panel bus' + (fresh ? ' go' : '') + '" id="bus"><header><div><h2>One sale travels the bus</h2><p>' + e.meta.no + ', ' + money(e.meta.total) + ', ' + timeStr(e.ts) + ', rung up by ' + esc(whoName(e.who)) + '</p></div><button class="btn ghost sm" data-a="replay">Replay</button></header><div class="track"><i></i></div><ol class="stops" style="--n:' + fx.length + '">' + fx.map((x, i) => '<li style="--i:' + i + '"><span>' + x.k + '</span><b>' + esc(x.t) + '</b></li>').join('') + '</ol>' +
+    '<div class="busj"><div><h3>The journal it posted</h3>' + journalHtml(e) + '<ul class="busk"><li><span>Entry</span><b>#' + e.n + '</b></li><li><span>Fingerprint</span><b>' + e.h + '</b></li><li><span>Chained to the entry before</span><b>' + e.prev + '</b></li><li><span>Device and cashier</span><b>' + SHOP.till + ', ' + esc(whoName(e.who)) + '</b></li></ul></div><div><h3>The record, newest first</h3><table class="feed"><tbody>' + feed + '</tbody></table></div></div></section>' +
+    '<section class="panel map" id="map"><header><div><h2>Demand by suburb, today</h2><p>What a wholesaler or manufacturer has never been able to see</p></div><div class="chips">' + NPROD.map(([k, l]) => '<button class="chipb ' + (U.n.prod === k ? 'on' : '') + '" data-a="nProd" data-v="' + k + '">' + l + '</button>').join('') + '</div></header><div class="mapwrap"><svg viewBox="0 0 ' + Wd + ' ' + H + '" role="img" aria-label="Schematic map of Harare suburbs sized by units sold today">' + map + '</svg>' +
+    '<ul class="mapk"><li><b>' + num(tot, 'mTot', 'int') + '</b>units sold today</li><li><b>' + top[0].name + '</b>strongest suburb</li><li><b>' + money(S.P[U.n.prod].price) + '</b>shelf price at Mai Rudo\'s</li><li><b>' + Math.round(dm.reduce((s, d) => s + d.out * d.shops, 0) / 412) + '%</b>of shops out of stock</li></ul></div><p class="note">Illustrative. One live till in Glen View and 411 simulated shops; the map is a schematic and not to scale. Suburb totals carry no shop names.</p></section>' +
+    '<section class="panel loop" id="loop"><header><div><h2>Stock now, pay from sales</h2><p>The loop the record makes possible</p></div></header><ol class="steps">' + steps.map(s => '<li class="' + (s[2] ? 'done' : '') + '"><i>' + (s[2] ? ic('check', 14) : '') + '</i><div><b>' + s[0] + '</b><span>' + esc(s[1]) + '</span></div></li>').join('') + '</ol><div class="row2">' +
+    (!S.loan && o.ok ? '<button class="btn pri" data-a="takeCredit">Accept the delivery on credit</button>' : '') + '<button class="btn ghost" data-a="ff">' + ic('fwd', 16) + 'Fast-forward to closing</button></div><p class="note">Trade credit from a wholesaler, repaid through the till. Paybus holds no loan book. Terms are placeholders.</p></section>' +
+    '<section class="panel model"><header><div><h2>Who pays, and for what</h2><p>The shop pays a little to run her till. Everyone who was blind pays to see and serve her.</p></div></header><div class="tblwrap"><table class="mtbl"><thead><tr><th>Who</th><th>What they get</th><th>What they pay</th><th>Release</th></tr></thead><tbody>' + model.map(m => '<tr><td><b>' + m[0] + '</b></td><td>' + m[1] + '</td><td>' + m[2] + '</td><td><span class="rel">' + m[3] + '</span></td></tr>').join('') + '</tbody></table></div><p class="note">Prices are placeholders to test in conversation, not projections. V1 is the till, stock, blind cash-up, the digest and the proof pack; the rest is switched on as the network grows.</p></section></div>';
+};
+A.replay = () => { U.n.fresh = true; };
+A.nProd = v => { U.n.prod = v; };
+/* ============================================================
+   GUIDED DEMO: twelve steps, each one a real action on the record
+   ============================================================ */
+const DEMO = [
+  { t: () => "This is Mai Rudo's tuckshop in Glen View. Two weeks of trading are already on the record, and Tafadzwa is on the till this morning.", run() { A.view('till'); U.t.screen = 'sell'; U.spot = '.t-shop'; } },
+  { t: () => 'The network drops. The tablet carries the whole record, so nothing changes for her.', run() { if (S.online) A.net(); U.toast = null; U.spot = '.netpill'; } },
+  { t: () => 'A customer wants cooking oil and a loaf of bread. Two taps.', run() { A.add('oil'); A.add('bread'); U.spot = '.basket'; } },
+  { t: () => 'He pays with a five dollar note. The change is fifty cents, and nobody has coins.', run() { A.charge(); A.addPay('5'); U.spot = '.chgbox'; } },
+  { t: () => 'The change goes onto his phone number as shop credit. No sweets, no IOU, and it prints on the slip.', run() { U.f.chgPhone = PHONES[0]; U.t.chg = 'credit'; A.complete(); U.spot = '.slipwrap'; } },
+  { t: () => 'Back online, the entry syncs. That one sale moved her stock, cash, books, proof and score, and debits still equal credits.', run() { if (!S.online) A.net(); A.view('network'); U.n.fresh = true; U.spot = null; } },
+  { t: () => 'A wholesaler reads the same sale as demand, suburb by suburb. Until now this was invisible to everyone upstream.', run() { U.n.prod = 'oil'; U.n.fresh = true; U.spot = '#map'; U.scroll = '#map'; } },
+  { t: () => 'On her phone the low-stock list is already an order. With a score of ' + score().total + ', the wholesaler offers it on credit.', run() { A.view('owner'); U.o.tab = 'restock'; U.o.sheet = null; U.spot = '.offer'; } },
+  { t: () => 'She accepts. Stock arrives with no cash paid, and the payable is on her balance sheet in the same second.', run() { A.takeCredit(); U.toast = null; U.o.tab = 'books'; U.o.books = 'bs'; U.spot = '.stmcard'; } },
+  { t: () => 'At closing the blind count catches a short till, ten percent of takings repays the wholesaler, and five lines reach her phone.', run() { A.ff(); U.toast = null; U.o.tab = 'today'; U.spot = '.digest'; } },
+  { t: () => 'She can also simply ask. The ledger works out the answer, and nothing is estimated.', run() { A.view('analyst'); A.ask('1'); U.spot = '.chat'; } },
+  { t: () => 'Every figure you saw came from one record. The demo is over; every view is yours to explore.', run() { U.spot = null; } }
+];
+function demoBar() {
+  const i = U.demo.i; if (i < 0) return '';
+  return '<div class="demobar" role="region" aria-label="Guided demo"><div class="demo-n"><b>' + (i + 1) + '</b><span>of ' + DEMO.length + '</span></div><p class="serif" aria-live="polite">' + esc(DEMO[i].t()) + '</p><div class="demo-a"><button class="btn ghost sm" data-a="demoEnd">End</button><button class="btn pri" data-a="demoNext">' + (i === DEMO.length - 1 ? 'Finish' : 'Next') + '</button></div><div class="demo-p"><i style="width:' + ((i + 1) / DEMO.length * 100) + '%"></i></div></div>';
+}
+function resetUI() {
+  U.pad = ''; U.over = null; U.spot = null; U.toast = null; U.f.chgPhone = PHONES[0]; U.f.crPhone = PHONES[4];
+  U.t = { screen: 'sell', cat: 'ALL', basket: [], rows: [], m: 'usd', chg: 'credit', receipt: null, misc: false, lock: null, recv: { stage: 0, ok: {}, reprice: false, n: 20411, learned: false, last: null }, refund: { n: null, idx: null, pin: '' }, cu: { field: 'usd', usd: '', zig: '', rep: null } };
+  U.o = { tab: 'today', books: 'is', sheet: null }; U.a.msgs = []; U.a.busy = false; U.n = { prod: 'oil', fresh: false };
+  lastTapeN = 0; for (const k in NUMS) delete NUMS[k];
+}
+A.demoStart = () => { seed(); resetUI(); U.demo.i = 0; DEMO[0].run(); U.enter = true; };
+A.demoNext = () => { if (U.demo.i >= DEMO.length - 1) { U.demo.i = -1; U.spot = null; return; } U.demo.i++; DEMO[U.demo.i].run(); };
+A.demoEnd = () => { U.demo.i = -1; U.spot = null; };
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-a]:not(button):not(input)')) { e.preventDefault(); e.target.click(); }
+});
+/* ---------- boot ---------- */
+seed();
+(function boot() {
+  const h = (location.hash || '').slice(1); if (VIEWS[h]) U.view = h;
+  A.view = v => { if (U.view !== v) { U.view = v; U.enter = true; U.spot = null; try { location.hash = v; } catch (err) { /* the hash is a convenience only */ } window.scrollTo(0, 0); } };
+  render();
+  window.addEventListener('hashchange', () => { const v = (location.hash || '').slice(1); if (VIEWS[v] && v !== U.view) { U.view = v; U.enter = true; render(); } });
+  let wired = false;
+  const wire = () => { // capabilities arrive after the first run, so the page renders without them and lights up later
+    if (wired || !window.claude || typeof window.claude.use !== 'function') return;
+    wired = true;
+    window.claude.use('sample').then(s => { if (s) { SAMPLE = s; const a = document.activeElement; if (!a || a.tagName !== 'INPUT') render(); } }).catch(() => { });
+    window.claude.use('downloads').then(d => { if (d) DL = d; }).catch(() => { });
+  };
+  wire(); window.addEventListener('load', wire); setTimeout(wire, 1500); setTimeout(wire, 5000);
+})();
+</script>
+</body>
+</html>
